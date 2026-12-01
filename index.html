@@ -12,16 +12,16 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <style>
-:root{--bg:#f3f5f1;--ink:#17231d;--field:#fff;--accent:#1f6f50;--accent-ink:#fff;--ok:#1f7a45;--bad:#b3261e;
+:root{--f:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--bg:#f3f5f1;--ink:#17231d;--field:#fff;--accent:#1f6f50;--accent-ink:#fff;--ok:#1f7a45;--bad:#b3261e;
 --muted:color-mix(in srgb,var(--ink) 62%,var(--bg));--line:color-mix(in srgb,var(--ink) 18%,var(--bg));--surface:color-mix(in srgb,var(--bg),var(--ink) 5%);
 --okbg:color-mix(in srgb,var(--ok) 18%,var(--bg));--badbg:color-mix(in srgb,var(--bad) 18%,var(--bg));
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Trebuchet MS",Verdana,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--f)}
 main{max-width:640px;margin:0 auto;padding:20px 16px 110px}
-h1{font:700 40px/1.1 Georgia,"Times New Roman",serif;margin:24px 0 8px}
-h2{font:700 24px/1.2 Georgia,serif;margin:0 0 14px}
+h1{font:700 40px/1.1 var(--f);margin:24px 0 8px}
+h2{font:700 24px/1.2 var(--f);margin:0 0 14px}
 p{margin:0 0 16px;color:var(--muted)}
 button,input,textarea,select{font:inherit;color:inherit}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:10}
@@ -35,10 +35,17 @@ textarea{min-height:70px;resize:vertical}
 .btn{padding:11px 18px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);cursor:pointer;font-weight:600}
 .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.danger{background:var(--bad);color:#fff}
+.btn.fixed{background:#222;color:#fff;border:0;margin:4px;box-shadow:0 0 0 2px #fff,0 0 0 4px #222}
+.btn.fixed:focus-visible{outline:3px solid #ffd54f}
+#pg{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:3px;width:0;background:var(--accent);z-index:30;opacity:0;pointer-events:none}
+.card.src{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:10px;padding:12px 8px}
+.card.lk{cursor:pointer}
+.lk input{width:22px;height:22px;margin:2px 0 0;padding:0;flex:none;accent-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){#pg{display:none}.bar i{transition:none}}
 .back{margin-bottom:14px}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-.stats{display:flex;gap:32px}.stats b{font:700 32px Georgia,serif;display:block}
+.stats{display:flex;gap:32px}.stats b{font:700 32px var(--f);display:block}
 .card{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
 .card:last-child{border:0}.card.ed{display:block}
 .card .t{flex:1;min-width:0;overflow-wrap:anywhere}.card small{color:var(--muted);display:block}
@@ -51,14 +58,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
 .seg button{flex:1;padding:10px;border:0;background:var(--field);cursor:pointer}
 .seg button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
-.q{font:600 22px/1.35 Georgia,serif;margin:8px 0 18px;overflow-wrap:anywhere}
+.q{font:600 22px/1.35 var(--f);margin:8px 0 18px;overflow-wrap:anywhere}
 .opt{display:block;width:100%;text-align:left;padding:14px;margin-bottom:10px;border:1px solid var(--line);background:var(--field);border-radius:12px;cursor:pointer;overflow-wrap:anywhere}
 .opt.ok,.res.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
 .opt.bad,.res.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
 .res{padding:12px;border:1px solid;border-radius:12px;margin-bottom:12px;overflow-wrap:anywhere}
 .meta{color:var(--muted);font-size:15px}
 .bar{height:6px;background:var(--line);border-radius:6px;margin:6px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);transition:width .5s ease}
-.big{font:700 44px Georgia,serif}
+.big{font:700 44px var(--f)}
 .empty{color:var(--muted);text-align:center;padding:20px 8px}
 .err{color:var(--bad);margin-top:10px}
 .srow{display:flex;justify-content:space-between;align-items:center;width:100%;padding:8px 0;background:none;border:0;cursor:pointer;font-weight:600}
@@ -80,6 +87,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 </style>
 </head>
 <body>
+<div id="pg" aria-hidden="true"></div>
 <main><div id="view"></div></main>
 <nav><button data-t="home">Главная</button><button data-t="cards">Карточки</button><button data-t="test">Тест</button><button data-t="set">Настройки</button></nav>
 <script>
@@ -101,8 +109,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>s.toLowerCase().replace(/ё/g,"е").replace(/\s+/g," ").trim();
 const pl=(n,w)=>{const a=n%10,b=n%100;return n+" "+(a==1&&b!=11?w[0]:a>=2&&a<=4&&(b<10||b>=20)?w[1]:w[2])};
-let tab="home",openF=null,editId=null,scope=D.scope||"all",quiz=null,openC=null;
-const go=t=>{tab=t;openF=null;editId=null;quiz=null;render();scrollTo(0,0)};
+let tab="home",openF=null,editId=null,scope=D.scope||"all",quiz=null,openC=null,linkId=null;
+let pgT;
+function pgBar(){const b=$("#pg");clearTimeout(pgT);b.style.transition="none";b.style.opacity="1";b.style.width="0";b.offsetWidth;b.style.transition="width .5s cubic-bezier(.2,.8,.2,1),opacity .3s ease .5s";b.style.width="100%";b.style.opacity="0"}
+const go=t=>{tab=t;openF=null;editId=null;quiz=null;linkId=null;pgBar();render();scrollTo(0,0)};
 function render(){document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));({home:rHome,cards:rCards,test:rTest,set:rSet})[tab]()}
 function closeMenus(){document.querySelectorAll(".menu").forEach(m=>m.remove());document.querySelectorAll(".sellist").forEach(l=>l.hidden=true)}
 const scopeOpts=()=>[{v:"all",l:`Общий: все папки (${D.cards.length})`},...D.folders.map(f=>({v:f.id,l:`${f.name} (${D.cards.filter(c=>c.f===f.id).length})`}))];
@@ -119,6 +129,18 @@ const k=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",k);
 o.onclick=e=>{if(e.target===o)close()};
 $("#dno").onclick=close;$("#dno").focus();$("#dyes").onclick=()=>{close();fn()}}
 
+function setLink(a,b,on){const A=D.cards.find(x=>x.id===a),B=D.cards.find(x=>x.id===b);if(!A||!B)return;const f=(x,id)=>{x.l=(x.l||[]).filter(i=>i!==id);if(on)x.l.push(id)};f(A,b);f(B,a);save()}
+function cardRow(c){const l=c.l||[],n=l.length,t=`${esc(c.q)}<small>${esc(c.a)}</small>`;
+if(linkId){if(c.id===linkId)return `<div class="card src"><div class="t">${t}</div></div>`;
+return `<label class="card lk"><input type="checkbox" data-l="${c.id}"${l.includes(linkId)?" checked":""}><span class="t">${t}</span></label>`}
+return `<div class="card"><div class="t">${t}${n?`<small>Связано: ${n}</small>`:""}</div><div class="menuwrap"><button class="dots" data-c="${c.id}" aria-label="Действия с карточкой" aria-haspopup="true">⋮</button></div></div>`}
+function linkNote(){const c=D.cards.find(x=>x.id===linkId);return `<div class="box"><p style="color:var(--ink)">Отметьте карточки, связанные с вопросом: <b>${esc(c.q)}</b>. Связанные ответы будут заметно чаще появляться среди вариантов.</p><button class="btn" id="ldone">Готово</button></div>`}
+function distract(c){
+const lk=new Set(c.l||[]),A=new Map(),B=new Map();
+D.cards.forEach(x=>{if(x.id===c.id||x.a===c.a)return;
+if(lk.has(x.id))A.set(x.a,6);else if(quiz.pool.includes(x)){if(!A.has(x.a))A.set(x.a,1)}else if(!B.has(x.a))B.set(x.a,1)});
+const take=(M,o)=>{while(o.length<3&&M.size){let t=0;M.forEach(w=>t+=w);let r=Math.random()*t,k;for(const[a,w]of M){k=a;r-=w;if(r<=0)break}o.push(k);M.delete(k)}};
+const out=[];take(A,out);B.forEach((w,a)=>{if(out.includes(a))B.delete(a)});take(B,out);return out}
 function rHome(){
 V().innerHTML=`<h1>Зубрилка</h1><p>Пишите вопросы и ответы, раскладывайте их по папкам и проверяйте себя.</p><div class="box stats"><div><b>${D.folders.length}</b>${pl(D.folders.length,["папка","папки","папок"]).replace(/^\d+ /,"")}</div><div><b>${D.cards.length}</b>${pl(D.cards.length,["карточка","карточки","карточек"]).replace(/^\d+ /,"")}</div></div><div class="row"><button class="btn" data-go="cards">К карточкам</button><button class="btn alt" data-go="test">Начать тест</button></div>`;
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))}
@@ -127,16 +149,18 @@ function rCards(){
 if(!openF){
 V().innerHTML=`<h2>Папки</h2><div class="box"><label for="fn">Новая папка</label><input id="fn" placeholder="Например, История"><button class="btn" id="fadd">Создать папку</button></div><div class="box">${D.folders.length?D.folders.map(f=>f.id===editId?`<div class="card ed"><input id="fe" value="${esc(f.name)}"><button class="btn" id="fsave">Сохранить</button> <button class="btn alt" id="fcancel">Отмена</button></div>`:`<div class="card"><button class="fopen" data-f="${f.id}"><b>${esc(f.name)}</b><small>${pl(D.cards.filter(c=>c.f===f.id).length,["карточка","карточки","карточек"])}</small></button><div class="menuwrap"><button class="dots" data-f="${f.id}" aria-label="Действия с папкой" aria-haspopup="true">⋮</button></div></div>`).join(""):'<div class="empty">Создайте первую папку, а затем добавляйте в неё карточки.</div>'}</div>`;
 $("#fadd").onclick=()=>{const n=$("#fn").value.trim();if(!n)return;D.folders.push({id:uid(),name:n});save();rCards()};
-document.querySelectorAll(".fopen").forEach(b=>b.onclick=()=>{openF=b.dataset.f;rCards()});
-document.querySelectorAll(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.f,f=D.folders.find(x=>x.id===id);menu(b,[["Переименовать",()=>{editId=id;rCards()}],["Удалить",()=>{closeMenus();const n=D.cards.filter(c=>c.f===id).length;confirmBox("Удалить папку?",f.name+(n?" и все карточки в ней ("+n+")":""),()=>{D.folders=D.folders.filter(x=>x.id!==id);D.cards=D.cards.filter(c=>c.f!==id);save();rCards()})},1]])});
+document.querySelectorAll(".fopen").forEach(b=>b.onclick=()=>{openF=b.dataset.f;pgBar();rCards()});
+document.querySelectorAll(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.f,f=D.folders.find(x=>x.id===id);menu(b,[["Переименовать",()=>{editId=id;rCards()}],["Удалить",()=>{closeMenus();const n=D.cards.filter(c=>c.f===id).length;confirmBox("Удалить папку?",f.name+(n?" и все карточки в ней ("+n+")":""),()=>{D.folders=D.folders.filter(x=>x.id!==id);D.cards=D.cards.filter(c=>c.f!==id);const ids=new Set(D.cards.map(c=>c.id));D.cards.forEach(c=>{if(c.l)c.l=c.l.filter(i=>ids.has(i))});save();rCards()})},1]])});
 if(editId){$("#fsave").onclick=()=>{const n=$("#fe").value.trim();if(!n)return;D.folders.find(x=>x.id===editId).name=n;editId=null;save();rCards()};$("#fcancel").onclick=()=>{editId=null;rCards()}}
 return}
 const f=D.folders.find(x=>x.id===openF);if(!f){openF=null;return rCards()}
 const list=D.cards.filter(c=>c.f===f.id);
-V().innerHTML=`<button class="btn alt back" id="back">← Папки</button><h2>${esc(f.name)}</h2><div class="box"><label for="q">Вопрос</label><textarea id="q"></textarea><label for="a">Правильный ответ</label><input id="a"><button class="btn" id="add">Добавить карточку</button></div><div class="box">${list.length?list.map(c=>c.id===editId?`<div class="card ed"><label for="eq">Вопрос</label><textarea id="eq">${esc(c.q)}</textarea><label for="ea">Правильный ответ</label><input id="ea" value="${esc(c.a)}"><button class="btn" id="esave">Сохранить</button> <button class="btn alt" id="ecancel">Отмена</button></div>`:`<div class="card"><div class="t">${esc(c.q)}<small>${esc(c.a)}</small></div><div class="menuwrap"><button class="dots" data-c="${c.id}" aria-label="Действия с карточкой" aria-haspopup="true">⋮</button></div></div>`).join(""):'<div class="empty">В этой папке пока нет карточек.</div>'}</div>`;
-$("#back").onclick=()=>{openF=null;editId=null;rCards()};
+V().innerHTML=`<button class="btn alt back" id="back">← Папки</button><h2>${esc(f.name)}</h2>${linkId?linkNote():""}<div class="box"${linkId?" hidden":""}><label for="q">Вопрос</label><textarea id="q"></textarea><label for="a">Правильный ответ</label><input id="a"><button class="btn" id="add">Добавить карточку</button></div><div class="box">${list.length?list.map(c=>c.id===editId?`<div class="card ed"><label for="eq">Вопрос</label><textarea id="eq">${esc(c.q)}</textarea><label for="ea">Правильный ответ</label><input id="ea" value="${esc(c.a)}"><button class="btn" id="esave">Сохранить</button> <button class="btn alt" id="ecancel">Отмена</button></div>`:cardRow(c)).join(""):'<div class="empty">В этой папке пока нет карточек.</div>'}</div>`;
+$("#back").onclick=()=>{openF=null;editId=null;linkId=null;pgBar();rCards()};
+if($("#ldone"))$("#ldone").onclick=()=>{linkId=null;rCards()};
+document.querySelectorAll("[data-l]").forEach(i=>i.onchange=()=>setLink(linkId,i.dataset.l,i.checked));
 $("#add").onclick=()=>{const q=$("#q").value.trim(),a=$("#a").value.trim();if(!q||!a)return;D.cards.push({id:uid(),f:f.id,q,a});save();rCards();$("#q").focus()};
-document.querySelectorAll(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.c;menu(b,[["Редактировать",()=>{editId=id;rCards();const q=$("#eq");if(q)q.focus()}],["Удалить",()=>{closeMenus();confirmBox("Удалить карточку?",D.cards.find(c=>c.id===id).q,()=>{D.cards=D.cards.filter(c=>c.id!==id);save();rCards()})},1]])});
+document.querySelectorAll(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.c;menu(b,[["Редактировать",()=>{editId=id;rCards();const q=$("#eq");if(q)q.focus()}],["Связать",()=>{closeMenus();linkId=id;rCards();scrollTo(0,0)}],["Удалить",()=>{closeMenus();confirmBox("Удалить карточку?",D.cards.find(c=>c.id===id).q,()=>{D.cards=D.cards.filter(c=>c.id!==id);D.cards.forEach(c=>{if(c.l)c.l=c.l.filter(i=>i!==id)});save();rCards()})},1]])});
 if(editId){$("#esave").onclick=()=>{const q=$("#eq").value.trim(),a=$("#ea").value.trim();if(!q||!a)return;const c=D.cards.find(x=>x.id===editId);c.q=q;c.a=a;editId=null;save();rCards()};$("#ecancel").onclick=()=>{editId=null;rCards()}}}
 
 function rTest(){
@@ -155,9 +179,7 @@ const c=quiz.queue[0];
 const head=`<div class="meta">Вопрос ${quiz.done+1} из ${quiz.total}</div><div class="bar"><i style="width:${quiz.done/quiz.total*100}%"></i></div><div class="q">${esc(c.q)}</div>`;
 const fin=(r,msg)=>{if(!r)quiz.wrong.push(c);quiz.queue.shift();quiz.done++;$(".bar i").style.width=quiz.done/quiz.total*100+"%";$("#next").innerHTML=(msg?`<div class="res ${r?"ok":"bad"}">${msg}</div>`:"")+'<button class="btn" id="go">Дальше</button>';$("#go").focus();$("#go").onclick=rQ};
 if(D.mode==="choice"){
-const uniq=a=>a.filter((v,k)=>a.indexOf(v)===k&&v!==c.a);
-const d=uniq(shuffle(quiz.pool.map(x=>x.a))).slice(0,3);
-if(d.length<3)d.push(...uniq(shuffle(D.cards.map(x=>x.a))).filter(v=>!d.includes(v)).slice(0,3-d.length));
+const d=distract(c);
 V().innerHTML=`<div class="box">${head}${shuffle([c.a,...d]).map(o=>`<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join("")}<div id="next"></div></div>`;
 let ans=false;
 document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(ans)return;ans=true;const r=b.dataset.v===c.a;document.querySelectorAll(".opt").forEach(x=>{if(x.dataset.v===c.a)x.classList.add("ok")});if(!r)b.classList.add("bad");fin(r,"")})}
@@ -174,7 +196,7 @@ $("#menu").onclick=()=>{quiz=null;rTest()}}
 
 function rSet(){
 const s=cur(),rows=[["bg","Цвет фона"],["ink","Цвет текста"],["field","Фон полей"]];
-V().innerHTML=`<h2>Настройки</h2><div class="box">${rows.map(([k,l])=>`<button class="srow" data-k="${k}" aria-expanded="${openC===k}"><span>${l}</span><i class="sw" style="background:${s[k]}"></i></button>${openC===k?'<div class="pk"><div class="sv" id="sv"><i></i></div><div class="hue" id="hue"><i></i></div></div>':""}`).join("")}<button class="btn alt" id="reset">Сбросить цвета</button></div>`;
+V().innerHTML=`<h2>Настройки</h2><div class="box">${rows.map(([k,l])=>`<button class="srow" data-k="${k}" aria-expanded="${openC===k}"><span>${l}</span><i class="sw" style="background:${s[k]}"></i></button>${openC===k?'<div class="pk"><div class="sv" id="sv"><i></i></div><div class="hue" id="hue"><i></i></div></div>':""}`).join("")}<button class="btn fixed" id="reset">Сбросить цвета</button></div>`;
 document.querySelectorAll(".srow").forEach(b=>b.onclick=()=>{openC=openC===b.dataset.k?null:b.dataset.k;rSet()});
 if(openC){let[h,sa,v]=hex2hsv(cur()[openC]);const sv=$("#sv"),hu=$("#hue"),sw=$(`.srow[data-k="${openC}"] .sw`);
 const paint=()=>{sv.style.background=`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${h},100%,50%))`;sv.firstChild.style.cssText=`left:${sa*100}%;top:${(1-v)*100}%`;hu.firstChild.style.left=h/360*100+"%"};
