@@ -26,7 +26,8 @@ p{margin:0 0 16px;color:var(--muted)}
 button,input,textarea,select{font:inherit;color:inherit}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:10}
 nav button{flex:1;padding:14px 2px;border:0;background:none;cursor:pointer;color:var(--muted);font-size:15px}
-nav button[aria-selected="true"]{color:var(--accent);font-weight:700;box-shadow:inset 0 3px var(--accent)}
+nav button[aria-selected="true"]{color:var(--accent);font-weight:700}
+#ind{position:absolute;top:0;left:0;width:25%;height:3px;background:var(--accent);transition:transform .4s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
 label{display:block;font-weight:600;margin:0 0 4px}
 input,textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);margin-bottom:12px}
@@ -37,11 +38,10 @@ textarea{min-height:70px;resize:vertical}
 .btn.danger{background:var(--bad);color:#fff}
 .btn.fixed{background:#222;color:#fff;border:0;margin:4px;box-shadow:0 0 0 2px #fff,0 0 0 4px #222}
 .btn.fixed:focus-visible{outline:3px solid #ffd54f}
-#pg{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:3px;width:0;background:var(--accent);z-index:30;opacity:0;pointer-events:none}
 .card.src{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:10px;padding:12px 8px}
 .card.lk{cursor:pointer}
 .lk input{width:22px;height:22px;margin:2px 0 0;padding:0;flex:none;accent-color:var(--accent)}
-@media (prefers-reduced-motion:reduce){#pg{display:none}.bar i{transition:none}}
+@media (prefers-reduced-motion:reduce){#ind,.bar i{transition:none}}
 .back{margin-bottom:14px}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -87,9 +87,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 </style>
 </head>
 <body>
-<div id="pg" aria-hidden="true"></div>
 <main><div id="view"></div></main>
-<nav><button data-t="home">Главная</button><button data-t="cards">Карточки</button><button data-t="test">Тест</button><button data-t="set">Настройки</button></nav>
+<nav><i id="ind"></i><button data-t="home">Главная</button><button data-t="cards">Карточки</button><button data-t="test">Тест</button><button data-t="set">Настройки</button></nav>
 <script>
 const KEY="zubrilka-v2",OLD="zubrilka-cards";
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -110,10 +109,8 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const norm=s=>s.toLowerCase().replace(/ё/g,"е").replace(/\s+/g," ").trim();
 const pl=(n,w)=>{const a=n%10,b=n%100;return n+" "+(a==1&&b!=11?w[0]:a>=2&&a<=4&&(b<10||b>=20)?w[1]:w[2])};
 let tab="home",openF=null,editId=null,scope=D.scope||"all",quiz=null,openC=null,linkId=null;
-let pgT;
-function pgBar(){const b=$("#pg");clearTimeout(pgT);b.style.transition="none";b.style.opacity="1";b.style.width="0";b.offsetWidth;b.style.transition="width .5s cubic-bezier(.2,.8,.2,1),opacity .3s ease .5s";b.style.width="100%";b.style.opacity="0"}
-const go=t=>{tab=t;openF=null;editId=null;quiz=null;linkId=null;pgBar();render();scrollTo(0,0)};
-function render(){document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));({home:rHome,cards:rCards,test:rTest,set:rSet})[tab]()}
+const go=t=>{tab=t;openF=null;editId=null;quiz=null;linkId=null;render();scrollTo(0,0)};
+function render(){$("#ind").style.transform=`translateX(${["home","cards","test","set"].indexOf(tab)*100}%)`;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));({home:rHome,cards:rCards,test:rTest,set:rSet})[tab]()}
 function closeMenus(){document.querySelectorAll(".menu").forEach(m=>m.remove());document.querySelectorAll(".sellist").forEach(l=>l.hidden=true)}
 const scopeOpts=()=>[{v:"all",l:`Общий: все папки (${D.cards.length})`},...D.folders.map(f=>({v:f.id,l:`${f.name} (${D.cards.filter(c=>c.f===f.id).length})`}))];
 function hex2hsv(hx){const n=parseInt(hx.slice(1),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx]}
@@ -149,14 +146,14 @@ function rCards(){
 if(!openF){
 V().innerHTML=`<h2>Папки</h2><div class="box"><label for="fn">Новая папка</label><input id="fn" placeholder="Например, История"><button class="btn" id="fadd">Создать папку</button></div><div class="box">${D.folders.length?D.folders.map(f=>f.id===editId?`<div class="card ed"><input id="fe" value="${esc(f.name)}"><button class="btn" id="fsave">Сохранить</button> <button class="btn alt" id="fcancel">Отмена</button></div>`:`<div class="card"><button class="fopen" data-f="${f.id}"><b>${esc(f.name)}</b><small>${pl(D.cards.filter(c=>c.f===f.id).length,["карточка","карточки","карточек"])}</small></button><div class="menuwrap"><button class="dots" data-f="${f.id}" aria-label="Действия с папкой" aria-haspopup="true">⋮</button></div></div>`).join(""):'<div class="empty">Создайте первую папку, а затем добавляйте в неё карточки.</div>'}</div>`;
 $("#fadd").onclick=()=>{const n=$("#fn").value.trim();if(!n)return;D.folders.push({id:uid(),name:n});save();rCards()};
-document.querySelectorAll(".fopen").forEach(b=>b.onclick=()=>{openF=b.dataset.f;pgBar();rCards()});
+document.querySelectorAll(".fopen").forEach(b=>b.onclick=()=>{openF=b.dataset.f;rCards()});
 document.querySelectorAll(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.f,f=D.folders.find(x=>x.id===id);menu(b,[["Переименовать",()=>{editId=id;rCards()}],["Удалить",()=>{closeMenus();const n=D.cards.filter(c=>c.f===id).length;confirmBox("Удалить папку?",f.name+(n?" и все карточки в ней ("+n+")":""),()=>{D.folders=D.folders.filter(x=>x.id!==id);D.cards=D.cards.filter(c=>c.f!==id);const ids=new Set(D.cards.map(c=>c.id));D.cards.forEach(c=>{if(c.l)c.l=c.l.filter(i=>ids.has(i))});save();rCards()})},1]])});
 if(editId){$("#fsave").onclick=()=>{const n=$("#fe").value.trim();if(!n)return;D.folders.find(x=>x.id===editId).name=n;editId=null;save();rCards()};$("#fcancel").onclick=()=>{editId=null;rCards()}}
 return}
 const f=D.folders.find(x=>x.id===openF);if(!f){openF=null;return rCards()}
 const list=D.cards.filter(c=>c.f===f.id);
 V().innerHTML=`<button class="btn alt back" id="back">← Папки</button><h2>${esc(f.name)}</h2>${linkId?linkNote():""}<div class="box"${linkId?" hidden":""}><label for="q">Вопрос</label><textarea id="q"></textarea><label for="a">Правильный ответ</label><input id="a"><button class="btn" id="add">Добавить карточку</button></div><div class="box">${list.length?list.map(c=>c.id===editId?`<div class="card ed"><label for="eq">Вопрос</label><textarea id="eq">${esc(c.q)}</textarea><label for="ea">Правильный ответ</label><input id="ea" value="${esc(c.a)}"><button class="btn" id="esave">Сохранить</button> <button class="btn alt" id="ecancel">Отмена</button></div>`:cardRow(c)).join(""):'<div class="empty">В этой папке пока нет карточек.</div>'}</div>`;
-$("#back").onclick=()=>{openF=null;editId=null;linkId=null;pgBar();rCards()};
+$("#back").onclick=()=>{openF=null;editId=null;linkId=null;rCards()};
 if($("#ldone"))$("#ldone").onclick=()=>{linkId=null;rCards()};
 document.querySelectorAll("[data-l]").forEach(i=>i.onchange=()=>setLink(linkId,i.dataset.l,i.checked));
 $("#add").onclick=()=>{const q=$("#q").value.trim(),a=$("#a").value.trim();if(!q||!a)return;D.cards.push({id:uid(),f:f.id,q,a});save();rCards();$("#q").focus()};

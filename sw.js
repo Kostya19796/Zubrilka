@@ -1,5 +1,5 @@
 // Network First: сначала сеть (свежая версия), при отсутствии сети или таймауте - кэш.
-const CACHE = "zubrilka-v2";
+const CACHE = "zubrilka-v3";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 const TIMEOUT = 3000;
 
