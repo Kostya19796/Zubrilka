@@ -35,6 +35,16 @@ input[type=color]{width:56px;height:40px;padding:2px;margin:0;cursor:pointer}
 textarea{min-height:70px;resize:vertical}
 .btn{padding:11px 18px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);cursor:pointer;font-weight:600}
 .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.th{display:flex;align-items:center;gap:8px;padding:12px;border:2px solid #8886;border-radius:12px;cursor:pointer;font-weight:600}
+.th i{width:18px;height:18px;border-radius:50%;border:1px solid #888;flex:none}
+.th[aria-checked="true"]{border-color:#3b82f6;box-shadow:0 0 0 2px #3b82f6}
+.srow2{display:flex;align-items:center;gap:8px}.srow2 .srow{flex:1;width:auto}
+.hex{width:104px;margin:0;text-transform:uppercase}
+.card.grp{align-items:center}
+.card.grp input{width:22px;height:22px;margin:0;padding:0;flex:none;accent-color:var(--accent)}
+.gt .ch{font-style:normal;display:inline-block;width:1.3em}
+.opt:disabled{opacity:.35;cursor:default}
 .btn.danger{background:var(--bad);color:#fff}
 .btn.fixed{background:#222;color:#fff;border:0;margin:4px;box-shadow:0 0 0 2px #fff,0 0 0 4px #222}
 .btn.fixed:focus-visible{outline:3px solid #ffd54f}
@@ -49,7 +59,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .card{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
 .card:last-child{border:0}.card.ed{display:block}
 .card .t{flex:1;min-width:0;overflow-wrap:anywhere}.card small{color:var(--muted);display:block}
-.fopen{flex:1;text-align:left;background:none;border:0;cursor:pointer;padding:0;min-width:0;overflow-wrap:anywhere}
+.fopen,.gt{flex:1;text-align:left;background:none;border:0;cursor:pointer;padding:0;min-width:0;overflow-wrap:anywhere}
 .card .menuwrap{flex:none;position:relative}
 .dots{background:none;border:0;cursor:pointer;font-size:24px;line-height:1;padding:4px 10px;border-radius:8px;color:var(--muted)}
 .card .menu{position:absolute;right:0;top:100%;z-index:5;min-width:170px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
@@ -92,118 +102,178 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <script>
 const KEY="zubrilka-v2",OLD="zubrilka-cards";
 const uid=()=>Math.random().toString(36).slice(2,9);
-let D={folders:[],cards:[],s:null,mode:"choice"};
+let D={folders:[],cards:[],groups:[],s:null,mode:"choice",theme:null,lang:"en",scope:"all"};
 try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(D,JSON.parse(r));else{const o=JSON.parse(localStorage.getItem(OLD)||"[]");if(o.length){const f={id:uid(),name:"Мои карточки"};D.folders=[f];D.cards=o.map(c=>({id:uid(),f:f.id,q:c.q,a:c.a}))}}}catch(e){}
+if(!D.theme)D.theme=D.s?"custom":"phone";
+if(!D.groups)D.groups=[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
-const dark=matchMedia("(prefers-color-scheme: dark)").matches;
-const DEF=dark?{bg:"#101712",ink:"#e8efe9",field:"#223027"}:{bg:"#f3f5f1",ink:"#17231d",field:"#ffffff"};
+const TX={
+en:{pl:{folder:["folder","folders"],card:["card","cards"]},app:"Zubrilka",nav_home:"Home",nav_cards:"Cards",nav_test:"Test",nav_set:"Settings",
+hero:"Write questions and answers, sort them into folders and test yourself.",to_cards:"Go to cards",start_test:"Start a test",
+folders_h:"Folders",new_folder:"New folder",folder_ph:"e.g. History",create_folder:"Create folder",folders_empty:"Create your first folder, then add cards to it.",
+rename:"Rename",delete:"Delete",ungroup:"Ungroup",edit:"Edit",link:"Link",save:"Save",cancel:"Cancel",create:"Create",
+folder_actions:"Folder actions",card_actions:"Card actions",group_actions:"Group actions",expand:"Expand or collapse",
+del_folder:"Delete folder?",del_folder_x:(n,c)=>n+(c?` and all cards in it (${c})`:""),del_card:"Delete card?",
+back:"← Folders",question:"Question",answer:"Correct answer",add_card:"Add card",folder_empty:"No cards in this folder yet.",
+link_note:q=>`Select what to link with: <b>${q}</b>`,link_done:"Link selected",link_none:"Select at least one item.",group_name:"Name this link group",group_ph:"Group name",
+test_h:"Test",what:"What to test",all_opt:n=>`All folders (${n})`,how:"How to answer",m_choice:"Choices",m_type:"Type answer",start:"Start",need_card:"Add at least one card first.",
+q_of:(a,b)=>`Question ${a} of ${b}`,your_answer:"Your answer",check:"Check",wrong:a=>`Wrong. Correct answer: ${a}`,right:"Correct",next:"Next",score:(a,b)=>`${a} of ${b}`,first_try:"on the first try",retry:n=>`Retry mistakes (${n})`,to_setup:"Back to test setup",
+language:"Language",theme:"Theme",th_light:"Light",th_dark:"Dark",th_black:"Black",th_phone:"Phone",th_custom:"Custom",c_bg:"Background",c_ink:"Text",c_field:"Fields",hex:"HEX code",reset:"Reset colors"},
+ru:{pl:{folder:["папка","папки","папок"],card:["карточка","карточки","карточек"]},app:"Зубрилка",nav_home:"Главная",nav_cards:"Карточки",nav_test:"Тест",nav_set:"Настройки",
+hero:"Пишите вопросы и ответы, раскладывайте их по папкам и проверяйте себя.",to_cards:"К карточкам",start_test:"Начать тест",
+folders_h:"Папки",new_folder:"Новая папка",folder_ph:"Например, История",create_folder:"Создать папку",folders_empty:"Создайте первую папку, а затем добавляйте в неё карточки.",
+rename:"Переименовать",delete:"Удалить",ungroup:"Расформировать",edit:"Редактировать",link:"Связать",save:"Сохранить",cancel:"Отмена",create:"Создать",
+folder_actions:"Действия с папкой",card_actions:"Действия с карточкой",group_actions:"Действия со связкой",expand:"Раскрыть или скрыть",
+del_folder:"Удалить папку?",del_folder_x:(n,c)=>n+(c?` и все карточки в ней (${c})`:""),del_card:"Удалить карточку?",
+back:"← Папки",question:"Вопрос",answer:"Правильный ответ",add_card:"Добавить карточку",folder_empty:"В этой папке пока нет карточек.",
+link_note:q=>`Отметьте, что связать с вопросом: <b>${q}</b>`,link_done:"Связать отмеченное",link_none:"Отметьте хотя бы один элемент.",group_name:"Как назвать связку?",group_ph:"Название связки",
+test_h:"Тест",what:"Что проверяем",all_opt:n=>`Общий: все папки (${n})`,how:"Как отвечать",m_choice:"Варианты",m_type:"Свой ответ",start:"Начать",need_card:"Сначала добавьте хотя бы одну карточку.",
+q_of:(a,b)=>`Вопрос ${a} из ${b}`,your_answer:"Ваш ответ",check:"Проверить",wrong:a=>`Неверно. Правильный ответ: ${a}`,right:"Верно",next:"Дальше",score:(a,b)=>`${a} из ${b}`,first_try:"с первой попытки",retry:n=>`Повторить ошибки (${n})`,to_setup:"К выбору теста",
+language:"Язык",theme:"Тема",th_light:"Светлая",th_dark:"Тёмная",th_black:"Чёрная",th_phone:"Телефонная",th_custom:"Кастомная",c_bg:"Цвет фона",c_ink:"Цвет текста",c_field:"Фон полей",hex:"HEX-код",reset:"Сбросить цвета"}};
+const t=(k,...a)=>{const v=TX[D.lang][k]??TX.en[k]??k;return typeof v==="function"?v(...a):v};
+const W=(n,k)=>{const w=TX[D.lang].pl[k];if(D.lang==="ru"){const a=n%10,b=n%100;return a==1&&b!=11?w[0]:a>=2&&a<=4&&(b<10||b>=20)?w[1]:w[2]}return n==1?w[0]:w[1]};
+function applyLang(){document.documentElement.lang=D.lang;document.title=t("app");document.querySelectorAll("nav button").forEach(b=>b.textContent=t("nav_"+b.dataset.t))}
+const TH={light:{bg:"#f3f5f1",ink:"#17231d",field:"#ffffff"},dark:{bg:"#0f1a2e",ink:"#e6edf7",field:"#1b2b47"},black:{bg:"#000000",ink:"#f2f2f2",field:"#1a1a1a"}};
+const mq=matchMedia("(prefers-color-scheme: dark)");
+const pal=k=>{k=k||D.theme;return k==="custom"?Object.assign({},TH.light,D.s||{}):k==="phone"?(mq.matches?TH.dark:TH.light):TH[k]||TH.light};
 const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255))/255};
-const cur=()=>Object.assign({},DEF,D.s||{});
-function theme(){const s=cur(),r=document.documentElement.style,d=lum(s.bg)<.5;
+function theme(){const s=pal(),r=document.documentElement.style,d=lum(s.bg)<.5;
 r.setProperty("--bg",s.bg);r.setProperty("--ink",s.ink);r.setProperty("--field",s.field);
 r.setProperty("--accent",d?"#4cc38a":"#1f6f50");r.setProperty("--accent-ink",d?"#0b1a12":"#fff");
-r.setProperty("--ok",d?"#6fd49a":"#1f7a45");r.setProperty("--bad",d?"#ff8a80":"#b3261e");const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=s.bg}
+r.setProperty("--ok",d?"#6fd49a":"#1f7a45");r.setProperty("--bad",d?"#ff8a80":"#b3261e");
+const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=s.bg}
+mq.addEventListener("change",()=>{if(D.theme==="phone")theme()});
 const $=s=>document.querySelector(s),V=()=>$("#view");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>s.toLowerCase().replace(/ё/g,"е").replace(/\s+/g," ").trim();
-const pl=(n,w)=>{const a=n%10,b=n%100;return n+" "+(a==1&&b!=11?w[0]:a>=2&&a<=4&&(b<10||b>=20)?w[1]:w[2])};
-let tab="home",openF=null,editId=null,scope=D.scope||"all",quiz=null,openC=null,linkId=null;
-const go=t=>{tab=t;openF=null;editId=null;quiz=null;linkId=null;render();scrollTo(0,0)};
+let tab="home",openF=null,editId=null,scope=D.scope||"all",quiz=null,openC=null,linkId=null,LA=[],pkSync=null;const sel=new Set();
+const go=x=>{tab=x;openF=null;editId=null;quiz=null;linkId=null;sel.clear();render();scrollTo(0,0)};
 function render(){$("#ind").style.transform=`translateX(${["home","cards","test","set"].indexOf(tab)*100}%)`;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));({home:rHome,cards:rCards,test:rTest,set:rSet})[tab]()}
 function closeMenus(){document.querySelectorAll(".menu").forEach(m=>m.remove());document.querySelectorAll(".sellist").forEach(l=>l.hidden=true)}
-const scopeOpts=()=>[{v:"all",l:`Общий: все папки (${D.cards.length})`},...D.folders.map(f=>({v:f.id,l:`${f.name} (${D.cards.filter(c=>c.f===f.id).length})`}))];
-function hex2hsv(hx){const n=parseInt(hx.slice(1),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx]}
-function hsv2hex(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return"#"+[f(5),f(3),f(1)].map(x=>Math.round(x*255).toString(16).padStart(2,"0")).join("")}
 document.addEventListener("click",closeMenus);
 function menu(btn,items){const had=btn.parentNode.querySelector(".menu");closeMenus();if(had)return;const m=document.createElement("div");m.className="menu";items.forEach(([l,fn,d])=>{const b=document.createElement("button");b.textContent=l;if(d)b.className="dd";b.onclick=fn;m.appendChild(b)});btn.parentNode.appendChild(m)}
-function confirmBox(title,text,fn){
+function modal(title,body,ok,fn,danger){
 const o=document.createElement("div");o.className="overlay";
-o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">${esc(title)}</h2><p>${esc(text)}</p><div class="row"><button class="btn alt" id="dno">Отмена</button><button class="btn danger" id="dyes">Удалить</button></div></div>`;
+o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">${esc(title)}</h2>${body}<div class="row"><button class="btn alt" id="dno">${t("cancel")}</button><button class="btn${danger?" danger":""}" id="dyes">${esc(ok)}</button></div></div>`;
 document.body.appendChild(o);
 const close=()=>{o.remove();document.removeEventListener("keydown",k)};
 const k=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",k);
 o.onclick=e=>{if(e.target===o)close()};
-$("#dno").onclick=close;$("#dno").focus();$("#dyes").onclick=()=>{close();fn()}}
-
-function setLink(a,b,on){const A=D.cards.find(x=>x.id===a),B=D.cards.find(x=>x.id===b);if(!A||!B)return;const f=(x,id)=>{x.l=(x.l||[]).filter(i=>i!==id);if(on)x.l.push(id)};f(A,b);f(B,a);save()}
-function cardRow(c){const l=c.l||[],n=l.length,t=`${esc(c.q)}<small>${esc(c.a)}</small>`;
-if(linkId){if(c.id===linkId)return `<div class="card src"><div class="t">${t}</div></div>`;
-return `<label class="card lk"><input type="checkbox" data-l="${c.id}"${l.includes(linkId)?" checked":""}><span class="t">${t}</span></label>`}
-return `<div class="card"><div class="t">${t}${n?`<small>Связано: ${n}</small>`:""}</div><div class="menuwrap"><button class="dots" data-c="${c.id}" aria-label="Действия с карточкой" aria-haspopup="true">⋮</button></div></div>`}
-function linkNote(){const c=D.cards.find(x=>x.id===linkId);return `<div class="box"><p style="color:var(--ink)">Отметьте карточки, связанные с вопросом: <b>${esc(c.q)}</b>. Связанные ответы будут заметно чаще появляться среди вариантов.</p><button class="btn" id="ldone">Готово</button></div>`}
+$("#dno").onclick=close;const inp=$("#dinp");(inp||$("#dno")).focus();
+const okf=()=>{const v=inp?inp.value.trim():"";if(inp&&!v)return;close();fn(v)};
+$("#dyes").onclick=okf;if(inp)inp.onkeydown=e=>{if(e.key==="Enter")okf()}}
+const confirmBox=(title,text,fn)=>modal(title,`<p>${esc(text)}</p>`,t("delete"),fn,1);
+const askName=(title,val,ok,fn)=>modal(title,`<input id="dinp" value="${esc(val)}" placeholder="${t("group_ph")}">`,ok,fn);
+// groups
+const gOf=id=>D.groups.find(g=>g.id===id);
+function anc(id){const a=[];let g=gOf(id);while(g){a.push(g.id);g=gOf(g.p)}return a}
+function descCards(gid){const out=[],walk=x=>{D.cards.forEach(c=>{if(c.g===x)out.push(c)});D.groups.forEach(g=>{if(g.p===x)walk(g.id)})};walk(gid);return out}
 function distract(c){
-const lk=new Set(c.l||[]),A=new Map(),B=new Map();
-D.cards.forEach(x=>{if(x.id===c.id||x.a===c.a)return;
-if(lk.has(x.id))A.set(x.a,6);else if(quiz.pool.includes(x)){if(!A.has(x.a))A.set(x.a,1)}else if(!B.has(x.a))B.set(x.a,1)});
-const take=(M,o)=>{while(o.length<3&&M.size){let t=0;M.forEach(w=>t+=w);let r=Math.random()*t,k;for(const[a,w]of M){k=a;r-=w;if(r<=0)break}o.push(k);M.delete(k)}};
-const out=[];take(A,out);B.forEach((w,a)=>{if(out.includes(a))B.delete(a)});take(B,out);return out}
+const lk=new Map();let w=6;anc(c.g).forEach(gid=>{descCards(gid).forEach(x=>{if(!lk.has(x.id))lk.set(x.id,w)});w=3});
+const M=new Map();
+quiz.pool.forEach(x=>{if(x.id===c.id||norm(x.a)===norm(c.a))return;const k=norm(x.a),wt=lk.get(x.id)||1,e=M.get(k);if(!e)M.set(k,{a:x.a,w:wt});else e.w=Math.max(e.w,wt)});
+const out=[];while(out.length<3&&M.size){let tot=0;M.forEach(e=>tot+=e.w);let r=Math.random()*tot,p;for(const[k,e]of M){p=k;r-=e.w;if(r<=0)break}out.push(M.get(p).a);M.delete(p)}
+return out}
+function hex2hsv(hx){const n=parseInt(hx.slice(1),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx]}
+function hsv2hex(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return"#"+[f(5),f(3),f(1)].map(x=>Math.round(x*255).toString(16).padStart(2,"0")).join("")}
+
 function rHome(){
-V().innerHTML=`<h1>Зубрилка</h1><p>Пишите вопросы и ответы, раскладывайте их по папкам и проверяйте себя.</p><div class="box stats"><div><b>${D.folders.length}</b>${pl(D.folders.length,["папка","папки","папок"]).replace(/^\d+ /,"")}</div><div><b>${D.cards.length}</b>${pl(D.cards.length,["карточка","карточки","карточек"]).replace(/^\d+ /,"")}</div></div><div class="row"><button class="btn" data-go="cards">К карточкам</button><button class="btn alt" data-go="test">Начать тест</button></div>`;
+V().innerHTML=`<h1>${t("app")}</h1><p>${t("hero")}</p><div class="box stats"><div><b>${D.folders.length}</b>${W(D.folders.length,"folder")}</div><div><b>${D.cards.length}</b>${W(D.cards.length,"card")}</div></div><div class="row"><button class="btn" data-go="cards">${t("to_cards")}</button><button class="btn alt" data-go="test">${t("start_test")}</button></div>`;
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))}
+
+function editRow(c,d){return `<div class="card ed" style="margin-left:${d*18}px"><label for="eq">${t("question")}</label><textarea id="eq">${esc(c.q)}</textarea><label for="ea">${t("answer")}</label><input id="ea" value="${esc(c.a)}"><button class="btn" id="esave">${t("save")}</button> <button class="btn alt" id="ecancel">${t("cancel")}</button></div>`}
+function cardRow(c,d){const st=`style="margin-left:${d*18}px"`,tx=`${esc(c.q)}<small>${esc(c.a)}</small>`;
+if(linkId){if(c.id===linkId)return `<div class="card src" ${st}><div class="t">${tx}</div></div>`;
+return `<label class="card lk" ${st}><input type="checkbox" data-s="${c.id}"${sel.has(c.id)?" checked":""}><span class="t">${tx}</span></label>`}
+return `<div class="card" ${st}><div class="t">${tx}</div><div class="menuwrap"><button class="dots" data-c="${c.id}" aria-label="${t("card_actions")}" aria-haspopup="true">⋮</button></div></div>`}
+function groupRow(g,d){const open=g.open!==false;
+return `<div class="card grp" style="margin-left:${d*18}px">${linkId&&!LA.includes(g.id)?`<input type="checkbox" data-s="${g.id}"${sel.has(g.id)?" checked":""} aria-label="${esc(g.name)}">`:""}<button class="gt" data-tg="${g.id}" aria-expanded="${open}" aria-label="${t("expand")}"><i class="ch">${open?"▾":"▸"}</i><b>${esc(g.name)}</b></button>${linkId?"":`<div class="menuwrap"><button class="dots" data-g="${g.id}" aria-label="${t("group_actions")}" aria-haspopup="true">⋮</button></div>`}</div>`}
+function tree(f,pid,d){let h="";
+D.groups.filter(g=>g.f===f&&(g.p||null)===pid).forEach(g=>{h+=groupRow(g,d);if(g.open!==false)h+=tree(f,g.id,d+1)});
+D.cards.filter(c=>c.f===f&&(c.g||null)===pid).forEach(c=>{h+=c.id===editId?editRow(c,d):cardRow(c,d)});return h}
 
 function rCards(){
 if(!openF){
-V().innerHTML=`<h2>Папки</h2><div class="box"><label for="fn">Новая папка</label><input id="fn" placeholder="Например, История"><button class="btn" id="fadd">Создать папку</button></div><div class="box">${D.folders.length?D.folders.map(f=>f.id===editId?`<div class="card ed"><input id="fe" value="${esc(f.name)}"><button class="btn" id="fsave">Сохранить</button> <button class="btn alt" id="fcancel">Отмена</button></div>`:`<div class="card"><button class="fopen" data-f="${f.id}"><b>${esc(f.name)}</b><small>${pl(D.cards.filter(c=>c.f===f.id).length,["карточка","карточки","карточек"])}</small></button><div class="menuwrap"><button class="dots" data-f="${f.id}" aria-label="Действия с папкой" aria-haspopup="true">⋮</button></div></div>`).join(""):'<div class="empty">Создайте первую папку, а затем добавляйте в неё карточки.</div>'}</div>`;
+V().innerHTML=`<h2>${t("folders_h")}</h2><div class="box"><label for="fn">${t("new_folder")}</label><input id="fn" placeholder="${t("folder_ph")}"><button class="btn" id="fadd">${t("create_folder")}</button></div><div class="box">${D.folders.length?D.folders.map(f=>{const n=D.cards.filter(c=>c.f===f.id).length;return f.id===editId?`<div class="card ed"><input id="fe" value="${esc(f.name)}"><button class="btn" id="fsave">${t("save")}</button> <button class="btn alt" id="fcancel">${t("cancel")}</button></div>`:`<div class="card"><button class="fopen" data-f="${f.id}"><b>${esc(f.name)}</b><small>${n} ${W(n,"card")}</small></button><div class="menuwrap"><button class="dots" data-f="${f.id}" aria-label="${t("folder_actions")}" aria-haspopup="true">⋮</button></div></div>`}).join(""):`<div class="empty">${t("folders_empty")}</div>`}</div>`;
 $("#fadd").onclick=()=>{const n=$("#fn").value.trim();if(!n)return;D.folders.push({id:uid(),name:n});save();rCards()};
 document.querySelectorAll(".fopen").forEach(b=>b.onclick=()=>{openF=b.dataset.f;rCards()});
-document.querySelectorAll(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.f,f=D.folders.find(x=>x.id===id);menu(b,[["Переименовать",()=>{editId=id;rCards()}],["Удалить",()=>{closeMenus();const n=D.cards.filter(c=>c.f===id).length;confirmBox("Удалить папку?",f.name+(n?" и все карточки в ней ("+n+")":""),()=>{D.folders=D.folders.filter(x=>x.id!==id);D.cards=D.cards.filter(c=>c.f!==id);const ids=new Set(D.cards.map(c=>c.id));D.cards.forEach(c=>{if(c.l)c.l=c.l.filter(i=>ids.has(i))});save();rCards()})},1]])});
+document.querySelectorAll(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.f,f=D.folders.find(x=>x.id===id);menu(b,[[t("rename"),()=>{editId=id;rCards()}],[t("delete"),()=>{closeMenus();const n=D.cards.filter(c=>c.f===id).length;confirmBox(t("del_folder"),t("del_folder_x",f.name,n),()=>{D.folders=D.folders.filter(x=>x.id!==id);D.cards=D.cards.filter(c=>c.f!==id);D.groups=D.groups.filter(g=>g.f!==id);save();rCards()})},1]])});
 if(editId){$("#fsave").onclick=()=>{const n=$("#fe").value.trim();if(!n)return;D.folders.find(x=>x.id===editId).name=n;editId=null;save();rCards()};$("#fcancel").onclick=()=>{editId=null;rCards()}}
 return}
 const f=D.folders.find(x=>x.id===openF);if(!f){openF=null;return rCards()}
-const list=D.cards.filter(c=>c.f===f.id);
-V().innerHTML=`<button class="btn alt back" id="back">← Папки</button><h2>${esc(f.name)}</h2>${linkId?linkNote():""}<div class="box"${linkId?" hidden":""}><label for="q">Вопрос</label><textarea id="q"></textarea><label for="a">Правильный ответ</label><input id="a"><button class="btn" id="add">Добавить карточку</button></div><div class="box">${list.length?list.map(c=>c.id===editId?`<div class="card ed"><label for="eq">Вопрос</label><textarea id="eq">${esc(c.q)}</textarea><label for="ea">Правильный ответ</label><input id="ea" value="${esc(c.a)}"><button class="btn" id="esave">Сохранить</button> <button class="btn alt" id="ecancel">Отмена</button></div>`:cardRow(c)).join(""):'<div class="empty">В этой папке пока нет карточек.</div>'}</div>`;
-$("#back").onclick=()=>{openF=null;editId=null;linkId=null;rCards()};
-if($("#ldone"))$("#ldone").onclick=()=>{linkId=null;rCards()};
-document.querySelectorAll("[data-l]").forEach(i=>i.onchange=()=>setLink(linkId,i.dataset.l,i.checked));
+const src=linkId&&D.cards.find(c=>c.id===linkId);LA=src?anc(src.g):[];
+const body=tree(f.id,null,0),note=src?`<div class="box"><p style="color:var(--ink)">${t("link_note",esc(src.q))}</p><div class="row"><button class="btn" id="ldone">${t("link_done")}</button><button class="btn alt" id="lcancel">${t("cancel")}</button></div><div class="err" id="lerr"></div></div>`:"";
+V().innerHTML=`<button class="btn alt back" id="back">${t("back")}</button><h2>${esc(f.name)}</h2>${note}<div class="box"${linkId?" hidden":""}><label for="q">${t("question")}</label><textarea id="q"></textarea><label for="a">${t("answer")}</label><input id="a"><button class="btn" id="add">${t("add_card")}</button></div><div class="box">${body||`<div class="empty">${t("folder_empty")}</div>`}</div>`;
+$("#back").onclick=()=>{openF=null;editId=null;linkId=null;sel.clear();rCards()};
 $("#add").onclick=()=>{const q=$("#q").value.trim(),a=$("#a").value.trim();if(!q||!a)return;D.cards.push({id:uid(),f:f.id,q,a});save();rCards();$("#q").focus()};
-document.querySelectorAll(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.c;menu(b,[["Редактировать",()=>{editId=id;rCards();const q=$("#eq");if(q)q.focus()}],["Связать",()=>{closeMenus();linkId=id;rCards();scrollTo(0,0)}],["Удалить",()=>{closeMenus();confirmBox("Удалить карточку?",D.cards.find(c=>c.id===id).q,()=>{D.cards=D.cards.filter(c=>c.id!==id);D.cards.forEach(c=>{if(c.l)c.l=c.l.filter(i=>i!==id)});save();rCards()})},1]])});
+if(src){
+document.querySelectorAll("[data-s]").forEach(i=>i.onchange=()=>i.checked?sel.add(i.dataset.s):sel.delete(i.dataset.s));
+$("#lcancel").onclick=()=>{linkId=null;sel.clear();rCards()};
+$("#ldone").onclick=()=>{if(!sel.size){$("#lerr").textContent=t("link_none");return}
+askName(t("group_name"),"",t("create"),name=>{const g={id:uid(),f:f.id,name,p:src.g||null,open:true};D.groups.push(g);src.g=g.id;
+sel.forEach(id=>{const c=D.cards.find(x=>x.id===id);if(c)c.g=g.id;else{const h=gOf(id);if(h)h.p=g.id}});
+save();linkId=null;sel.clear();rCards()})}}
+document.querySelectorAll(".gt").forEach(b=>b.onclick=()=>{const g=gOf(b.dataset.tg);g.open=g.open===false;save();rCards()});
+document.querySelectorAll(".dots[data-c]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.c;menu(b,[[t("edit"),()=>{editId=id;rCards();const q=$("#eq");if(q)q.focus()}],[t("link"),()=>{closeMenus();linkId=id;sel.clear();rCards();scrollTo(0,0)}],[t("delete"),()=>{closeMenus();confirmBox(t("del_card"),D.cards.find(c=>c.id===id).q,()=>{D.cards=D.cards.filter(c=>c.id!==id);save();rCards()})},1]])});
+document.querySelectorAll(".dots[data-g]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.g,g=gOf(id);menu(b,[[t("rename"),()=>{closeMenus();askName(t("rename"),g.name,t("save"),v=>{g.name=v;save();rCards()})}],[t("ungroup"),()=>{closeMenus();D.cards.forEach(c=>{if(c.g===id)c.g=g.p||null});D.groups.forEach(h=>{if(h.p===id)h.p=g.p||null});D.groups=D.groups.filter(h=>h.id!==id);save();rCards()},1]])});
 if(editId){$("#esave").onclick=()=>{const q=$("#eq").value.trim(),a=$("#ea").value.trim();if(!q||!a)return;const c=D.cards.find(x=>x.id===editId);c.q=q;c.a=a;editId=null;save();rCards()};$("#ecancel").onclick=()=>{editId=null;rCards()}}}
 
+const scopeOpts=()=>[{v:"all",l:t("all_opt",D.cards.length)},...D.folders.map(f=>({v:f.id,l:`${f.name} (${D.cards.filter(c=>c.f===f.id).length})`}))];
 function rTest(){
 if(scope!=="all"&&!D.folders.some(f=>f.id===scope))scope="all";
-V().innerHTML=`<h2>Тест</h2><div class="box"><label id="sl">Что проверяем</label><div class="sel"><button class="selbtn" id="scopeBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sl"><span id="scopeLbl">${esc(scopeOpts().find(o=>o.v===scope).l)}</span><b>▾</b></button><div class="sellist" id="scopeList" role="listbox" hidden>${scopeOpts().map(o=>`<button role="option" data-v="${o.v}" aria-selected="${o.v===scope}">${esc(o.l)}</button>`).join("")}</div></div><label id="ml">Как отвечать</label><div class="seg" role="radiogroup" aria-labelledby="ml"><button role="radio" data-m="choice" aria-checked="${D.mode==="choice"}">Варианты</button><button role="radio" data-m="type" aria-checked="${D.mode==="type"}">Свой ответ</button></div><button class="btn" id="start">Начать</button><div class="err" id="err"></div></div>`;
+V().innerHTML=`<h2>${t("test_h")}</h2><div class="box"><label id="sl">${t("what")}</label><div class="sel"><button class="selbtn" id="scopeBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sl"><span id="scopeLbl">${esc(scopeOpts().find(o=>o.v===scope).l)}</span><b>▾</b></button><div class="sellist" id="scopeList" role="listbox" hidden>${scopeOpts().map(o=>`<button role="option" data-v="${o.v}" aria-selected="${o.v===scope}">${esc(o.l)}</button>`).join("")}</div></div><label id="ml">${t("how")}</label><div class="seg" role="radiogroup" aria-labelledby="ml"><button role="radio" data-m="choice" aria-checked="${D.mode==="choice"}">${t("m_choice")}</button><button role="radio" data-m="type" aria-checked="${D.mode==="type"}">${t("m_type")}</button></div><button class="btn" id="start">${t("start")}</button><div class="err" id="err"></div></div>`;
 $("#scopeBtn").onclick=e=>{e.stopPropagation();const l=$("#scopeList"),was=l.hidden;closeMenus();l.hidden=!was};
 document.querySelectorAll("#scopeList button").forEach(b=>b.onclick=()=>{scope=b.dataset.v;D.scope=scope;save();$("#scopeLbl").textContent=b.textContent;document.querySelectorAll("#scopeList button").forEach(x=>x.setAttribute("aria-selected",x===b))});
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{D.mode=b.dataset.m;save();document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-checked",x===b))});
 $("#start").onclick=()=>{
-const pool=scope==="all"?D.cards:D.cards.filter(c=>c.f===scope),need=D.mode==="choice"?2:1;
-if(pool.length<need){$("#err").textContent=need===2?"Для теста с вариантами нужно минимум две карточки.":"Добавьте хотя бы одну карточку.";return}
+const pool=scope==="all"?D.cards:D.cards.filter(c=>c.f===scope);
+if(!pool.length){$("#err").textContent=t("need_card");return}
 quiz={pool,queue:shuffle(pool),total:pool.length,done:0,wrong:[]};rQ()}}
 function rQ(){
 if(!quiz.queue.length)return rEnd();
 const c=quiz.queue[0];
-const head=`<div class="meta">Вопрос ${quiz.done+1} из ${quiz.total}</div><div class="bar"><i style="width:${quiz.done/quiz.total*100}%"></i></div><div class="q">${esc(c.q)}</div>`;
-const fin=(r,msg)=>{if(!r)quiz.wrong.push(c);quiz.queue.shift();quiz.done++;$(".bar i").style.width=quiz.done/quiz.total*100+"%";$("#next").innerHTML=(msg?`<div class="res ${r?"ok":"bad"}">${msg}</div>`:"")+'<button class="btn" id="go">Дальше</button>';$("#go").focus();$("#go").onclick=rQ};
+const head=`<div class="meta">${t("q_of",quiz.done+1,quiz.total)}</div><div class="bar"><i style="width:${quiz.done/quiz.total*100}%"></i></div><div class="q">${esc(c.q)}</div>`;
+const fin=(r,msg)=>{if(!r)quiz.wrong.push(c);quiz.queue.shift();quiz.done++;$(".bar i").style.width=quiz.done/quiz.total*100+"%";$("#next").innerHTML=(msg?`<div class="res ${r?"ok":"bad"}">${msg}</div>`:"")+`<button class="btn" id="go">${t("next")}</button>`;$("#go").focus();$("#go").onclick=rQ};
 if(D.mode==="choice"){
-const d=distract(c);
-V().innerHTML=`<div class="box">${head}${shuffle([c.a,...d]).map(o=>`<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join("")}<div id="next"></div></div>`;
-let ans=false;
-document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(ans)return;ans=true;const r=b.dataset.v===c.a;document.querySelectorAll(".opt").forEach(x=>{if(x.dataset.v===c.a)x.classList.add("ok")});if(!r)b.classList.add("bad");fin(r,"")})}
+const ans=shuffle([c.a,...distract(c)]);
+V().innerHTML=`<div class="box">${head}${ans.map(o=>`<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join("")}${'<button class="opt" disabled aria-hidden="true">—</button>'.repeat(4-ans.length)}<div id="next"></div></div>`;
+let got=false;
+document.querySelectorAll(".opt:not(:disabled)").forEach(b=>b.onclick=()=>{if(got)return;got=true;const r=b.dataset.v===c.a;document.querySelectorAll(".opt").forEach(x=>{if(x.dataset.v===c.a)x.classList.add("ok")});if(!r)b.classList.add("bad");fin(r,"")})}
 else{
-V().innerHTML=`<div class="box">${head}<label for="ans">Ваш ответ</label><input id="ans" autocomplete="off"><div id="next"><button class="btn" id="chk">Проверить</button></div></div>`;
+V().innerHTML=`<div class="box">${head}<label for="ans">${t("your_answer")}</label><input id="ans" autocomplete="off"><div id="next"><button class="btn" id="chk">${t("check")}</button></div></div>`;
 const inp=$("#ans");inp.focus();
-const check=()=>{inp.disabled=true;const r=norm(inp.value)===norm(c.a);fin(r,r?"Верно":"Неверно. Правильный ответ: "+esc(c.a))};
+const check=()=>{inp.disabled=true;const r=norm(inp.value)===norm(c.a);fin(r,r?t("right"):t("wrong",esc(c.a)))};
 $("#chk").onclick=check;inp.onkeydown=e=>{if(e.key==="Enter")check()}}}
 function rEnd(){
 const w=quiz.wrong.length;
-V().innerHTML=`<div class="box" style="text-align:center"><div class="big">${quiz.total-w} из ${quiz.total}</div><p>с первой попытки</p><div class="row" style="justify-content:center">${w?'<button class="btn" id="again">Повторить ошибки ('+w+')</button>':""}<button class="btn alt" id="menu">К выбору теста</button></div></div>`;
+V().innerHTML=`<div class="box" style="text-align:center"><div class="big">${t("score",quiz.total-w,quiz.total)}</div><p>${t("first_try")}</p><div class="row" style="justify-content:center">${w?`<button class="btn" id="again">${t("retry",w)}</button>`:""}<button class="btn alt" id="menu">${t("to_setup")}</button></div></div>`;
 if(w)$("#again").onclick=()=>{quiz.queue=shuffle(quiz.wrong);quiz.total=quiz.wrong.length;quiz.wrong=[];quiz.done=0;rQ()};
 $("#menu").onclick=()=>{quiz=null;rTest()}}
 
+function setCol(k,v){D.s=Object.assign({},D.s||{},{[k]:v});theme();save()}
 function rSet(){
-const s=cur(),rows=[["bg","Цвет фона"],["ink","Цвет текста"],["field","Фон полей"]];
-V().innerHTML=`<h2>Настройки</h2><div class="box">${rows.map(([k,l])=>`<button class="srow" data-k="${k}" aria-expanded="${openC===k}"><span>${l}</span><i class="sw" style="background:${s[k]}"></i></button>${openC===k?'<div class="pk"><div class="sv" id="sv"><i></i></div><div class="hue" id="hue"><i></i></div></div>':""}`).join("")}<button class="btn fixed" id="reset">Сбросить цвета</button></div>`;
+const rows=[["bg",t("c_bg")],["ink",t("c_ink")],["field",t("c_field")]],s=pal(),cu=D.theme==="custom";
+if(!cu)openC=null;
+V().innerHTML=`<h2>${t("nav_set")}</h2><div class="box"><label id="ll">${t("language")}</label><div class="seg" role="radiogroup" aria-labelledby="ll" style="margin:0"><button role="radio" data-lang="en" aria-checked="${D.lang==="en"}">English</button><button role="radio" data-lang="ru" aria-checked="${D.lang==="ru"}">Русский</button></div></div>
+<div class="box"><label id="tl">${t("theme")}</label><div class="themes" role="radiogroup" aria-labelledby="tl">${["light","dark","black","phone","custom"].map(k=>{const p=pal(k);return `<button class="th" role="radio" data-th="${k}" aria-checked="${D.theme===k}" style="background:${p.bg};color:${p.ink}"><i style="background:${p.field}"></i>${t("th_"+k)}</button>`}).join("")}</div>
+${cu?rows.map(([k,l])=>`<div class="srow2"><button class="srow" data-k="${k}" aria-expanded="${openC===k}"><span>${l}</span><i class="sw" style="background:${s[k]}"></i></button><input class="hex" data-h="${k}" value="${s[k]}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${t("hex")}: ${l}"></div>${openC===k?'<div class="pk"><div class="sv" id="sv"><i></i></div><div class="hue" id="hue"><i></i></div></div>':""}`).join("")+`<button class="btn fixed" id="reset">${t("reset")}</button>`:""}</div>`;
+document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{D.lang=b.dataset.lang;save();applyLang();rSet()});
+document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{const k=b.dataset.th;if(k==="custom"&&!D.s)D.s=Object.assign({},pal());D.theme=k;theme();save();rSet()});
+pkSync=null;
+if(!cu)return;
+$("#reset").onclick=()=>{D.s=Object.assign({},TH.light);theme();save();rSet()};
 document.querySelectorAll(".srow").forEach(b=>b.onclick=()=>{openC=openC===b.dataset.k?null:b.dataset.k;rSet()});
-if(openC){let[h,sa,v]=hex2hsv(cur()[openC]);const sv=$("#sv"),hu=$("#hue"),sw=$(`.srow[data-k="${openC}"] .sw`);
+document.querySelectorAll(".hex").forEach(i=>i.oninput=()=>{let v=i.value.trim();if(/^[0-9a-f]{6}$/i.test(v))v="#"+v;if(!/^#[0-9a-f]{6}$/i.test(v))return;v=v.toLowerCase();const k=i.dataset.h;setCol(k,v);$(`.srow[data-k="${k}"] .sw`).style.background=v;if(openC===k&&pkSync)pkSync(v)});
+if(openC){let[h,sa,v]=hex2hsv(s[openC]);const sv=$("#sv"),hu=$("#hue"),sw=$(`.srow[data-k="${openC}"] .sw`),hx=$(`.hex[data-h="${openC}"]`);
 const paint=()=>{sv.style.background=`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${h},100%,50%))`;sv.firstChild.style.cssText=`left:${sa*100}%;top:${(1-v)*100}%`;hu.firstChild.style.left=h/360*100+"%"};
-const apply=()=>{const hx=hsv2hex(h,sa,v);D.s=Object.assign({},D.s||{},{[openC]:hx});theme();save();sw.style.background=hx;paint()};
+const apply=()=>{const c=hsv2hex(h,sa,v);setCol(openC,c);sw.style.background=c;hx.value=c;paint()};
+pkSync=c=>{[h,sa,v]=hex2hsv(c);paint()};
 const drag=(el,fn)=>{const mv=e=>{const r=el.getBoundingClientRect();fn(Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)));apply()};el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);mv(e);el.onpointermove=mv};el.onpointerup=()=>{el.onpointermove=null}};
-drag(sv,(x,y)=>{sa=x;v=1-y});drag(hu,x=>{h=x*359.9});paint()}
-$("#reset").onclick=()=>{D.s=null;theme();save();rSet()}}
+drag(sv,(x,y)=>{sa=x;v=1-y});drag(hu,x=>{h=x*359.9});paint()}}
 
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
-theme();render();
+theme();applyLang();render();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script>
