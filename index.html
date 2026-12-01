@@ -35,20 +35,22 @@ input[type=color]{width:56px;height:40px;padding:2px;margin:0;cursor:pointer}
 textarea{min-height:70px;resize:vertical}
 .btn{padding:11px 18px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);cursor:pointer;font-weight:600}
 .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:14px}
-.th{display:flex;align-items:center;gap:8px;padding:12px;border:2px solid #8886;border-radius:12px;cursor:pointer;font-weight:600}
-.th i{width:18px;height:18px;border-radius:50%;border:1px solid #888;flex:none}
-.th[aria-checked="true"]{border-color:#3b82f6;box-shadow:0 0 0 2px #3b82f6}
 .srow2{display:flex;align-items:center;gap:8px}.srow2 .srow{flex:1;width:auto}
 .hex{width:104px;margin:0;text-transform:uppercase}
 .card.grp{align-items:center}
 .card.grp input{width:22px;height:22px;margin:0;padding:0;flex:none;accent-color:var(--accent)}
 .gt .ch{font-style:normal;display:inline-block;width:1.3em}
 .opt:disabled{opacity:.35;cursor:default}
+.themes{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.th{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--field);cursor:pointer;text-align:left}
+.th .tn{flex:1}
+.th .rd{width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);flex:none}
+.th .pv{width:28px;height:28px;border-radius:50%;border:1px solid #888;flex:none}
+.th[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.th[aria-checked="true"] .rd{border-color:var(--accent);background:radial-gradient(var(--accent) 0 45%,transparent 50%)}
 .btn.danger{background:var(--bad);color:#fff}
 .btn.fixed{background:#222;color:#fff;border:0;margin:4px;box-shadow:0 0 0 2px #fff,0 0 0 4px #222}
 .btn.fixed:focus-visible{outline:3px solid #ffd54f}
-.card.src{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:10px;padding:12px 8px}
 .card.lk{cursor:pointer}
 .lk input{width:22px;height:22px;margin:2px 0 0;padding:0;flex:none;accent-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){#ind,.bar i{transition:none}}
@@ -102,7 +104,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <script>
 const KEY="zubrilka-v2",OLD="zubrilka-cards";
 const uid=()=>Math.random().toString(36).slice(2,9);
-let D={folders:[],cards:[],groups:[],s:null,mode:"choice",theme:null,lang:"en",scope:"all"};
+let D={folders:[],cards:[],groups:[],s:null,mode:"choice",theme:null,lang:"en",scope:"all",sort:"date_asc"};
 try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(D,JSON.parse(r));else{const o=JSON.parse(localStorage.getItem(OLD)||"[]");if(o.length){const f={id:uid(),name:"Мои карточки"};D.folders=[f];D.cards=o.map(c=>({id:uid(),f:f.id,q:c.q,a:c.a}))}}}catch(e){}
 if(!D.theme)D.theme=D.s?"custom":"phone";
 if(!D.groups)D.groups=[];
@@ -118,7 +120,7 @@ back:"← Folders",question:"Question",answer:"Correct answer",add_card:"Add car
 link_note:q=>`Select what to link with: <b>${q}</b>`,link_done:"Link selected",link_none:"Select at least one item.",group_name:"Name this link group",group_ph:"Group name",
 test_h:"Test",what:"What to test",all_opt:n=>`All folders (${n})`,how:"How to answer",m_choice:"Choices",m_type:"Type answer",start:"Start",need_card:"Add at least one card first.",
 q_of:(a,b)=>`Question ${a} of ${b}`,your_answer:"Your answer",check:"Check",wrong:a=>`Wrong. Correct answer: ${a}`,right:"Correct",next:"Next",score:(a,b)=>`${a} of ${b}`,first_try:"on the first try",retry:n=>`Retry mistakes (${n})`,to_setup:"Back to test setup",
-language:"Language",theme:"Theme",th_light:"Light",th_dark:"Dark",th_black:"Black",th_phone:"Phone",th_custom:"Custom",c_bg:"Background",c_ink:"Text",c_field:"Fields",hex:"HEX code",reset:"Reset colors"},
+language:"Language",sort:"Sort",s_date_asc:"Date added: oldest first",s_date_desc:"Date added: newest first",s_az:"Alphabetical: A–Z",s_za:"Alphabetical: Z–A",theme:"Theme",th_light:"Light",th_dark:"Dark",th_black:"Black",th_phone:"System",th_custom:"Custom",c_bg:"Background",c_ink:"Text",c_field:"Fields",hex:"HEX code",reset:"Reset colors"},
 ru:{pl:{folder:["папка","папки","папок"],card:["карточка","карточки","карточек"]},app:"Зубрилка",nav_home:"Главная",nav_cards:"Карточки",nav_test:"Тест",nav_set:"Настройки",
 hero:"Пишите вопросы и ответы, раскладывайте их по папкам и проверяйте себя.",to_cards:"К карточкам",start_test:"Начать тест",
 folders_h:"Папки",new_folder:"Новая папка",folder_ph:"Например, История",create_folder:"Создать папку",folders_empty:"Создайте первую папку, а затем добавляйте в неё карточки.",
@@ -129,7 +131,7 @@ back:"← Папки",question:"Вопрос",answer:"Правильный от�
 link_note:q=>`Отметьте, что связать с вопросом: <b>${q}</b>`,link_done:"Связать отмеченное",link_none:"Отметьте хотя бы один элемент.",group_name:"Как назвать связку?",group_ph:"Название связки",
 test_h:"Тест",what:"Что проверяем",all_opt:n=>`Общий: все папки (${n})`,how:"Как отвечать",m_choice:"Варианты",m_type:"Свой ответ",start:"Начать",need_card:"Сначала добавьте хотя бы одну карточку.",
 q_of:(a,b)=>`Вопрос ${a} из ${b}`,your_answer:"Ваш ответ",check:"Проверить",wrong:a=>`Неверно. Правильный ответ: ${a}`,right:"Верно",next:"Дальше",score:(a,b)=>`${a} из ${b}`,first_try:"с первой попытки",retry:n=>`Повторить ошибки (${n})`,to_setup:"К выбору теста",
-language:"Язык",theme:"Тема",th_light:"Светлая",th_dark:"Тёмная",th_black:"Чёрная",th_phone:"Телефонная",th_custom:"Кастомная",c_bg:"Цвет фона",c_ink:"Цвет текста",c_field:"Фон полей",hex:"HEX-код",reset:"Сбросить цвета"}};
+language:"Язык",sort:"Сортировка",s_date_asc:"Дата добавления: сначала старые",s_date_desc:"Дата добавления: сначала новые",s_az:"По алфавиту: А–Я",s_za:"По алфавиту: Я–А",theme:"Тема",th_light:"Светлая",th_dark:"Тёмная",th_black:"Чёрная",th_phone:"Системная",th_custom:"Кастомная",c_bg:"Цвет фона",c_ink:"Цвет текста",c_field:"Фон полей",hex:"HEX-код",reset:"Сбросить цвета"}};
 const t=(k,...a)=>{const v=TX[D.lang][k]??TX.en[k]??k;return typeof v==="function"?v(...a):v};
 const W=(n,k)=>{const w=TX[D.lang].pl[k];if(D.lang==="ru"){const a=n%10,b=n%100;return a==1&&b!=11?w[0]:a>=2&&a<=4&&(b<10||b>=20)?w[1]:w[2]}return n==1?w[0]:w[1]};
 function applyLang(){document.documentElement.lang=D.lang;document.title=t("app");document.querySelectorAll("nav button").forEach(b=>b.textContent=t("nav_"+b.dataset.t))}
@@ -172,7 +174,7 @@ function descCards(gid){const out=[],walk=x=>{D.cards.forEach(c=>{if(c.g===x)out
 function distract(c){
 const lk=new Map();let w=6;anc(c.g).forEach(gid=>{descCards(gid).forEach(x=>{if(!lk.has(x.id))lk.set(x.id,w)});w=3});
 const M=new Map();
-quiz.pool.forEach(x=>{if(x.id===c.id||norm(x.a)===norm(c.a))return;const k=norm(x.a),wt=lk.get(x.id)||1,e=M.get(k);if(!e)M.set(k,{a:x.a,w:wt});else e.w=Math.max(e.w,wt)});
+quiz.pool.forEach(x=>{if(x.id===c.id||x.f!==c.f||norm(x.a)===norm(c.a))return;const k=norm(x.a),wt=lk.get(x.id)||1,e=M.get(k);if(!e)M.set(k,{a:x.a,w:wt});else e.w=Math.max(e.w,wt)});
 const out=[];while(out.length<3&&M.size){let tot=0;M.forEach(e=>tot+=e.w);let r=Math.random()*tot,p;for(const[k,e]of M){p=k;r-=e.w;if(r<=0)break}out.push(M.get(p).a);M.delete(p)}
 return out}
 function hex2hsv(hx){const n=parseInt(hx.slice(1),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx]}
@@ -184,14 +186,18 @@ document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go)
 
 function editRow(c,d){return `<div class="card ed" style="margin-left:${d*18}px"><label for="eq">${t("question")}</label><textarea id="eq">${esc(c.q)}</textarea><label for="ea">${t("answer")}</label><input id="ea" value="${esc(c.a)}"><button class="btn" id="esave">${t("save")}</button> <button class="btn alt" id="ecancel">${t("cancel")}</button></div>`}
 function cardRow(c,d){const st=`style="margin-left:${d*18}px"`,tx=`${esc(c.q)}<small>${esc(c.a)}</small>`;
-if(linkId){if(c.id===linkId)return `<div class="card src" ${st}><div class="t">${tx}</div></div>`;
+if(linkId){if(c.id===linkId)return `<label class="card lk" ${st}><input type="checkbox" checked disabled><span class="t">${tx}</span></label>`;
 return `<label class="card lk" ${st}><input type="checkbox" data-s="${c.id}"${sel.has(c.id)?" checked":""}><span class="t">${tx}</span></label>`}
 return `<div class="card" ${st}><div class="t">${tx}</div><div class="menuwrap"><button class="dots" data-c="${c.id}" aria-label="${t("card_actions")}" aria-haspopup="true">⋮</button></div></div>`}
 function groupRow(g,d){const open=g.open!==false;
 return `<div class="card grp" style="margin-left:${d*18}px">${linkId&&!LA.includes(g.id)?`<input type="checkbox" data-s="${g.id}"${sel.has(g.id)?" checked":""} aria-label="${esc(g.name)}">`:""}<button class="gt" data-tg="${g.id}" aria-expanded="${open}" aria-label="${t("expand")}"><i class="ch">${open?"▾":"▸"}</i><b>${esc(g.name)}</b></button>${linkId?"":`<div class="menuwrap"><button class="dots" data-g="${g.id}" aria-label="${t("group_actions")}" aria-haspopup="true">⋮</button></div>`}</div>`}
+function srt(arr,key){const m=D.sort||"date_asc";arr=arr.slice();
+if(m==="date_desc")return arr.reverse();
+if(m==="az"||m==="za"){const k=m==="az"?1:-1,f=x=>key(x).trim().charAt(0).toLowerCase();return arr.sort((a,b)=>k*f(a).localeCompare(f(b),D.lang))}
+return arr}
 function tree(f,pid,d){let h="";
-D.groups.filter(g=>g.f===f&&(g.p||null)===pid).forEach(g=>{h+=groupRow(g,d);if(g.open!==false)h+=tree(f,g.id,d+1)});
-D.cards.filter(c=>c.f===f&&(c.g||null)===pid).forEach(c=>{h+=c.id===editId?editRow(c,d):cardRow(c,d)});return h}
+srt(D.groups.filter(g=>g.f===f&&(g.p||null)===pid),g=>g.name).forEach(g=>{h+=groupRow(g,d);if(g.open!==false)h+=tree(f,g.id,d+1)});
+srt(D.cards.filter(c=>c.f===f&&(c.g||null)===pid),c=>c.q).forEach(c=>{h+=c.id===editId?editRow(c,d):cardRow(c,d)});return h}
 
 function rCards(){
 if(!openF){
@@ -203,9 +209,11 @@ if(editId){$("#fsave").onclick=()=>{const n=$("#fe").value.trim();if(!n)return;D
 return}
 const f=D.folders.find(x=>x.id===openF);if(!f){openF=null;return rCards()}
 const src=linkId&&D.cards.find(c=>c.id===linkId);LA=src?anc(src.g):[];
-const body=tree(f.id,null,0),note=src?`<div class="box"><p style="color:var(--ink)">${t("link_note",esc(src.q))}</p><div class="row"><button class="btn" id="ldone">${t("link_done")}</button><button class="btn alt" id="lcancel">${t("cancel")}</button></div><div class="err" id="lerr"></div></div>`:"";
-V().innerHTML=`<button class="btn alt back" id="back">${t("back")}</button><h2>${esc(f.name)}</h2>${note}<div class="box"${linkId?" hidden":""}><label for="q">${t("question")}</label><textarea id="q"></textarea><label for="a">${t("answer")}</label><input id="a"><button class="btn" id="add">${t("add_card")}</button></div><div class="box">${body||`<div class="empty">${t("folder_empty")}</div>`}</div>`;
+const SO=["date_asc","date_desc","az","za"],sortUI=`<label id="sol">${t("sort")}</label><div class="sel"><button class="selbtn" id="sortBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sol"><span>${t("s_"+D.sort)}</span><b>▾</b></button><div class="sellist" id="sortList" role="listbox" hidden>${SO.map(o=>`<button role="option" data-v="${o}" aria-selected="${o===D.sort}">${t("s_"+o)}</button>`).join("")}</div></div>`,body=tree(f.id,null,0),note=src?`<div class="box"><p style="color:var(--ink)">${t("link_note",esc(src.q))}</p><div class="row"><button class="btn" id="ldone">${t("link_done")}</button><button class="btn alt" id="lcancel">${t("cancel")}</button></div><div class="err" id="lerr"></div></div>`:"";
+V().innerHTML=`<button class="btn alt back" id="back">${t("back")}</button><h2>${esc(f.name)}</h2>${note}<div class="box"${linkId?" hidden":""}><label for="q">${t("question")}</label><textarea id="q"></textarea><label for="a">${t("answer")}</label><input id="a"><button class="btn" id="add">${t("add_card")}</button></div>${sortUI}<div class="box">${body||`<div class="empty">${t("folder_empty")}</div>`}</div>`;
 $("#back").onclick=()=>{openF=null;editId=null;linkId=null;sel.clear();rCards()};
+$("#sortBtn").onclick=e=>{e.stopPropagation();const l=$("#sortList"),was=l.hidden;closeMenus();l.hidden=!was};
+document.querySelectorAll("#sortList button").forEach(b=>b.onclick=()=>{D.sort=b.dataset.v;save();rCards()});
 $("#add").onclick=()=>{const q=$("#q").value.trim(),a=$("#a").value.trim();if(!q||!a)return;D.cards.push({id:uid(),f:f.id,q,a});save();rCards();$("#q").focus()};
 if(src){
 document.querySelectorAll("[data-s]").forEach(i=>i.onchange=()=>i.checked?sel.add(i.dataset.s):sel.delete(i.dataset.s));
@@ -256,7 +264,7 @@ function rSet(){
 const rows=[["bg",t("c_bg")],["ink",t("c_ink")],["field",t("c_field")]],s=pal(),cu=D.theme==="custom";
 if(!cu)openC=null;
 V().innerHTML=`<h2>${t("nav_set")}</h2><div class="box"><label id="ll">${t("language")}</label><div class="seg" role="radiogroup" aria-labelledby="ll" style="margin:0"><button role="radio" data-lang="en" aria-checked="${D.lang==="en"}">English</button><button role="radio" data-lang="ru" aria-checked="${D.lang==="ru"}">Русский</button></div></div>
-<div class="box"><label id="tl">${t("theme")}</label><div class="themes" role="radiogroup" aria-labelledby="tl">${["light","dark","black","phone","custom"].map(k=>{const p=pal(k);return `<button class="th" role="radio" data-th="${k}" aria-checked="${D.theme===k}" style="background:${p.bg};color:${p.ink}"><i style="background:${p.field}"></i>${t("th_"+k)}</button>`}).join("")}</div>
+<div class="box"><label id="tl">${t("theme")}</label><div class="themes" role="radiogroup" aria-labelledby="tl">${["light","dark","black","phone","custom"].map(k=>{const p=pal(k);return `<button class="th" role="radio" data-th="${k}" aria-checked="${D.theme===k}"><span class="rd"></span><span class="tn">${t("th_"+k)}</span><i class="pv" style="background:linear-gradient(90deg,${p.bg} 50%,${p.field} 50%)"></i></button>`}).join("")}</div>
 ${cu?rows.map(([k,l])=>`<div class="srow2"><button class="srow" data-k="${k}" aria-expanded="${openC===k}"><span>${l}</span><i class="sw" style="background:${s[k]}"></i></button><input class="hex" data-h="${k}" value="${s[k]}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${t("hex")}: ${l}"></div>${openC===k?'<div class="pk"><div class="sv" id="sv"><i></i></div><div class="hue" id="hue"><i></i></div></div>':""}`).join("")+`<button class="btn fixed" id="reset">${t("reset")}</button>`:""}</div>`;
 document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{D.lang=b.dataset.lang;save();applyLang();rSet()});
 document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{const k=b.dataset.th;if(k==="custom"&&!D.s)D.s=Object.assign({},pal());D.theme=k;theme();save();rSet()});
