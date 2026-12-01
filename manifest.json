@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Зубрилка",
+  "short_name": "Зубрилка",
+  "description": "Карточки с вопросами и ответами, тесты по папкам.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f1",
+  "theme_color": "#1f6f50",
+  "icons": [
+    { "src": "icon.svg", "sizes": "192x192 512x512", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

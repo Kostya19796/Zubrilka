@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Зубрилка</title>
+<meta name="theme-color" content="#f3f5f1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Зубрилка">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#f3f5f1;--ink:#17231d;--field:#fff;--accent:#1f6f50;--accent-ink:#fff;--ok:#1f7a45;--bad:#b3261e;
+--muted:color-mix(in srgb,var(--ink) 62%,var(--bg));--line:color-mix(in srgb,var(--ink) 18%,var(--bg));--surface:color-mix(in srgb,var(--bg),var(--ink) 5%);
+--okbg:color-mix(in srgb,var(--ok) 18%,var(--bg));--badbg:color-mix(in srgb,var(--bad) 18%,var(--bg));
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Trebuchet MS",Verdana,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 110px}
+h1{font:700 40px/1.1 Georgia,"Times New Roman",serif;margin:24px 0 8px}
+h2{font:700 24px/1.2 Georgia,serif;margin:0 0 14px}
+p{margin:0 0 16px;color:var(--muted)}
+button,input,textarea,select{font:inherit;color:inherit}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:10}
+nav button{flex:1;padding:14px 2px;border:0;background:none;cursor:pointer;color:var(--muted);font-size:15px}
+nav button[aria-selected="true"]{color:var(--accent);font-weight:700;box-shadow:inset 0 3px var(--accent)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;margin:0 0 4px}
+input,textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);margin-bottom:12px}
+input[type=color]{width:56px;height:40px;padding:2px;margin:0;cursor:pointer}
+textarea{min-height:70px;resize:vertical}
+.btn{padding:11px 18px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);cursor:pointer;font-weight:600}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--bad);color:#fff}
+.back{margin-bottom:14px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.stats{display:flex;gap:32px}.stats b{font:700 32px Georgia,serif;display:block}
+.card{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.card:last-child{border:0}.card.ed{display:block}
+.card .t{flex:1;min-width:0;overflow-wrap:anywhere}.card small{color:var(--muted);display:block}
+.fopen{flex:1;text-align:left;background:none;border:0;cursor:pointer;padding:0;min-width:0;overflow-wrap:anywhere}
+.card .menuwrap{flex:none;position:relative}
+.dots{background:none;border:0;cursor:pointer;font-size:24px;line-height:1;padding:4px 10px;border-radius:8px;color:var(--muted)}
+.card .menu{position:absolute;right:0;top:100%;z-index:5;min-width:170px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.menu button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;border-radius:8px;cursor:pointer}
+.menu button:hover{background:var(--surface)}.menu .dd{color:var(--bad)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.seg button{flex:1;padding:10px;border:0;background:var(--field);cursor:pointer}
+.seg button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.q{font:600 22px/1.35 Georgia,serif;margin:8px 0 18px;overflow-wrap:anywhere}
+.opt{display:block;width:100%;text-align:left;padding:14px;margin-bottom:10px;border:1px solid var(--line);background:var(--field);border-radius:12px;cursor:pointer;overflow-wrap:anywhere}
+.opt.ok,.res.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.opt.bad,.res.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.res{padding:12px;border:1px solid;border-radius:12px;margin-bottom:12px;overflow-wrap:anywhere}
+.meta{color:var(--muted);font-size:15px}
+.bar{height:6px;background:var(--line);border-radius:6px;margin:6px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);transition:width .5s ease}
+.big{font:700 44px Georgia,serif}
+.empty{color:var(--muted);text-align:center;padding:20px 8px}
+.err{color:var(--bad);margin-top:10px}
+.srow{display:flex;justify-content:space-between;align-items:center;width:100%;padding:8px 0;background:none;border:0;cursor:pointer;font-weight:600}
+.sw{width:36px;height:36px;border-radius:50%;border:2px solid var(--line)}
+.pk{margin:4px 0 14px}
+.sv{position:relative;height:170px;border-radius:12px;touch-action:none;cursor:crosshair;border:1px solid var(--line)}
+.hue{position:relative;height:26px;margin-top:12px;border-radius:13px;touch-action:none;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.sv i,.hue i{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.4);pointer-events:none}
+.hue i{top:50%}
+.sel{position:relative;margin-bottom:12px}
+.selbtn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);cursor:pointer;text-align:left}
+.sellist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:6;max-height:240px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.sellist[hidden]{display:none}
+.sellist button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
+.sellist button[aria-selected="true"]{background:var(--surface);font-weight:600}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.dialog{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:380px;width:100%}
+.dialog p{overflow-wrap:anywhere}.dialog .row{justify-content:flex-end}
+</style>
+</head>
+<body>
+<main><div id="view"></div></main>
+<nav><button data-t="home">Главная</button><button data-t="cards">Карточки</button><button data-t="test">Тест</button><button data-t="set">Настройки</button></nav>
+<script>
+const KEY="zubrilka-v2",OLD="zubrilka-cards";
+const uid=()=>Math.random().toString(36).slice(2,9);
+let D={folders:[],cards:[],s:null,mode:"choice"};
+try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(D,JSON.parse(r));else{const o=JSON.parse(localStorage.getItem(OLD)||"[]");if(o.length){const f={id:uid(),name:"Мои карточки"};D.folders=[f];D.cards=o.map(c=>({id:uid(),f:f.id,q:c.q,a:c.a}))}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+const dark=matchMedia("(prefers-color-scheme: dark)").matches;
+const DEF=dark?{bg:"#101712",ink:"#e8efe9",field:"#223027"}:{bg:"#f3f5f1",ink:"#17231d",field:"#ffffff"};
+const lum=h=>{const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255))/255};
+const cur=()=>Object.assign({},DEF,D.s||{});
+function theme(){const s=cur(),r=document.documentElement.style,d=lum(s.bg)<.5;
+r.setProperty("--bg",s.bg);r.setProperty("--ink",s.ink);r.setProperty("--field",s.field);
+r.setProperty("--accent",d?"#4cc38a":"#1f6f50");r.setProperty("--accent-ink",d?"#0b1a12":"#fff");
+r.setProperty("--ok",d?"#6fd49a":"#1f7a45");r.setProperty("--bad",d?"#ff8a80":"#b3261e");const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=s.bg}
+const $=s=>document.querySelector(s),V=()=>$("#view");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>s.toLowerCase().replace(/ё/g,"е").replace(/\s+/g," ").trim();
+const pl=(n,w)=>{const a=n%10,b=n%100;return n+" "+(a==1&&b!=11?w[0]:a>=2&&a<=4&&(b<10||b>=20)?w[1]:w[2])};
+let tab="home",openF=null,editId=null,scope=D.scope||"all",quiz=null,openC=null;
+const go=t=>{tab=t;openF=null;editId=null;quiz=null;render();scrollTo(0,0)};
+function render(){document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));({home:rHome,cards:rCards,test:rTest,set:rSet})[tab]()}
+function closeMenus(){document.querySelectorAll(".menu").forEach(m=>m.remove());document.querySelectorAll(".sellist").forEach(l=>l.hidden=true)}
+const scopeOpts=()=>[{v:"all",l:`Общий: все папки (${D.cards.length})`},...D.folders.map(f=>({v:f.id,l:`${f.name} (${D.cards.filter(c=>c.f===f.id).length})`}))];
+function hex2hsv(hx){const n=parseInt(hx.slice(1),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx]}
+function hsv2hex(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return"#"+[f(5),f(3),f(1)].map(x=>Math.round(x*255).toString(16).padStart(2,"0")).join("")}
+document.addEventListener("click",closeMenus);
+function menu(btn,items){const had=btn.parentNode.querySelector(".menu");closeMenus();if(had)return;const m=document.createElement("div");m.className="menu";items.forEach(([l,fn,d])=>{const b=document.createElement("button");b.textContent=l;if(d)b.className="dd";b.onclick=fn;m.appendChild(b)});btn.parentNode.appendChild(m)}
+function confirmBox(title,text,fn){
+const o=document.createElement("div");o.className="overlay";
+o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">${esc(title)}</h2><p>${esc(text)}</p><div class="row"><button class="btn alt" id="dno">Отмена</button><button class="btn danger" id="dyes">Удалить</button></div></div>`;
+document.body.appendChild(o);
+const close=()=>{o.remove();document.removeEventListener("keydown",k)};
+const k=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",k);
+o.onclick=e=>{if(e.target===o)close()};
+$("#dno").onclick=close;$("#dno").focus();$("#dyes").onclick=()=>{close();fn()}}
+
+function rHome(){
+V().innerHTML=`<h1>Зубрилка</h1><p>Пишите вопросы и ответы, раскладывайте их по папкам и проверяйте себя.</p><div class="box stats"><div><b>${D.folders.length}</b>${pl(D.folders.length,["папка","папки","папок"]).replace(/^\d+ /,"")}</div><div><b>${D.cards.length}</b>${pl(D.cards.length,["карточка","карточки","карточек"]).replace(/^\d+ /,"")}</div></div><div class="row"><button class="btn" data-go="cards">К карточкам</button><button class="btn alt" data-go="test">Начать тест</button></div>`;
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go))}
+
+function rCards(){
+if(!openF){
+V().innerHTML=`<h2>Папки</h2><div class="box"><label for="fn">Новая папка</label><input id="fn" placeholder="Например, История"><button class="btn" id="fadd">Создать папку</button></div><div class="box">${D.folders.length?D.folders.map(f=>f.id===editId?`<div class="card ed"><input id="fe" value="${esc(f.name)}"><button class="btn" id="fsave">Сохранить</button> <button class="btn alt" id="fcancel">Отмена</button></div>`:`<div class="card"><button class="fopen" data-f="${f.id}"><b>${esc(f.name)}</b><small>${pl(D.cards.filter(c=>c.f===f.id).length,["карточка","карточки","карточек"])}</small></button><div class="menuwrap"><button class="dots" data-f="${f.id}" aria-label="Действия с папкой" aria-haspopup="true">⋮</button></div></div>`).join(""):'<div class="empty">Создайте первую папку, а затем добавляйте в неё карточки.</div>'}</div>`;
+$("#fadd").onclick=()=>{const n=$("#fn").value.trim();if(!n)return;D.folders.push({id:uid(),name:n});save();rCards()};
+document.querySelectorAll(".fopen").forEach(b=>b.onclick=()=>{openF=b.dataset.f;rCards()});
+document.querySelectorAll(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.f,f=D.folders.find(x=>x.id===id);menu(b,[["Переименовать",()=>{editId=id;rCards()}],["Удалить",()=>{closeMenus();const n=D.cards.filter(c=>c.f===id).length;confirmBox("Удалить папку?",f.name+(n?" и все карточки в ней ("+n+")":""),()=>{D.folders=D.folders.filter(x=>x.id!==id);D.cards=D.cards.filter(c=>c.f!==id);save();rCards()})},1]])});
+if(editId){$("#fsave").onclick=()=>{const n=$("#fe").value.trim();if(!n)return;D.folders.find(x=>x.id===editId).name=n;editId=null;save();rCards()};$("#fcancel").onclick=()=>{editId=null;rCards()}}
+return}
+const f=D.folders.find(x=>x.id===openF);if(!f){openF=null;return rCards()}
+const list=D.cards.filter(c=>c.f===f.id);
+V().innerHTML=`<button class="btn alt back" id="back">← Папки</button><h2>${esc(f.name)}</h2><div class="box"><label for="q">Вопрос</label><textarea id="q"></textarea><label for="a">Правильный ответ</label><input id="a"><button class="btn" id="add">Добавить карточку</button></div><div class="box">${list.length?list.map(c=>c.id===editId?`<div class="card ed"><label for="eq">Вопрос</label><textarea id="eq">${esc(c.q)}</textarea><label for="ea">Правильный ответ</label><input id="ea" value="${esc(c.a)}"><button class="btn" id="esave">Сохранить</button> <button class="btn alt" id="ecancel">Отмена</button></div>`:`<div class="card"><div class="t">${esc(c.q)}<small>${esc(c.a)}</small></div><div class="menuwrap"><button class="dots" data-c="${c.id}" aria-label="Действия с карточкой" aria-haspopup="true">⋮</button></div></div>`).join(""):'<div class="empty">В этой папке пока нет карточек.</div>'}</div>`;
+$("#back").onclick=()=>{openF=null;editId=null;rCards()};
+$("#add").onclick=()=>{const q=$("#q").value.trim(),a=$("#a").value.trim();if(!q||!a)return;D.cards.push({id:uid(),f:f.id,q,a});save();rCards();$("#q").focus()};
+document.querySelectorAll(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.c;menu(b,[["Редактировать",()=>{editId=id;rCards();const q=$("#eq");if(q)q.focus()}],["Удалить",()=>{closeMenus();confirmBox("Удалить карточку?",D.cards.find(c=>c.id===id).q,()=>{D.cards=D.cards.filter(c=>c.id!==id);save();rCards()})},1]])});
+if(editId){$("#esave").onclick=()=>{const q=$("#eq").value.trim(),a=$("#ea").value.trim();if(!q||!a)return;const c=D.cards.find(x=>x.id===editId);c.q=q;c.a=a;editId=null;save();rCards()};$("#ecancel").onclick=()=>{editId=null;rCards()}}}
+
+function rTest(){
+if(scope!=="all"&&!D.folders.some(f=>f.id===scope))scope="all";
+V().innerHTML=`<h2>Тест</h2><div class="box"><label id="sl">Что проверяем</label><div class="sel"><button class="selbtn" id="scopeBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sl"><span id="scopeLbl">${esc(scopeOpts().find(o=>o.v===scope).l)}</span><b>▾</b></button><div class="sellist" id="scopeList" role="listbox" hidden>${scopeOpts().map(o=>`<button role="option" data-v="${o.v}" aria-selected="${o.v===scope}">${esc(o.l)}</button>`).join("")}</div></div><label id="ml">Как отвечать</label><div class="seg" role="radiogroup" aria-labelledby="ml"><button role="radio" data-m="choice" aria-checked="${D.mode==="choice"}">Варианты</button><button role="radio" data-m="type" aria-checked="${D.mode==="type"}">Свой ответ</button></div><button class="btn" id="start">Начать</button><div class="err" id="err"></div></div>`;
+$("#scopeBtn").onclick=e=>{e.stopPropagation();const l=$("#scopeList"),was=l.hidden;closeMenus();l.hidden=!was};
+document.querySelectorAll("#scopeList button").forEach(b=>b.onclick=()=>{scope=b.dataset.v;D.scope=scope;save();$("#scopeLbl").textContent=b.textContent;document.querySelectorAll("#scopeList button").forEach(x=>x.setAttribute("aria-selected",x===b))});
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{D.mode=b.dataset.m;save();document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-checked",x===b))});
+$("#start").onclick=()=>{
+const pool=scope==="all"?D.cards:D.cards.filter(c=>c.f===scope),need=D.mode==="choice"?2:1;
+if(pool.length<need){$("#err").textContent=need===2?"Для теста с вариантами нужно минимум две карточки.":"Добавьте хотя бы одну карточку.";return}
+quiz={pool,queue:shuffle(pool),total:pool.length,done:0,wrong:[]};rQ()}}
+function rQ(){
+if(!quiz.queue.length)return rEnd();
+const c=quiz.queue[0];
+const head=`<div class="meta">Вопрос ${quiz.done+1} из ${quiz.total}</div><div class="bar"><i style="width:${quiz.done/quiz.total*100}%"></i></div><div class="q">${esc(c.q)}</div>`;
+const fin=(r,msg)=>{if(!r)quiz.wrong.push(c);quiz.queue.shift();quiz.done++;$(".bar i").style.width=quiz.done/quiz.total*100+"%";$("#next").innerHTML=(msg?`<div class="res ${r?"ok":"bad"}">${msg}</div>`:"")+'<button class="btn" id="go">Дальше</button>';$("#go").focus();$("#go").onclick=rQ};
+if(D.mode==="choice"){
+const uniq=a=>a.filter((v,k)=>a.indexOf(v)===k&&v!==c.a);
+const d=uniq(shuffle(quiz.pool.map(x=>x.a))).slice(0,3);
+if(d.length<3)d.push(...uniq(shuffle(D.cards.map(x=>x.a))).filter(v=>!d.includes(v)).slice(0,3-d.length));
+V().innerHTML=`<div class="box">${head}${shuffle([c.a,...d]).map(o=>`<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join("")}<div id="next"></div></div>`;
+let ans=false;
+document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(ans)return;ans=true;const r=b.dataset.v===c.a;document.querySelectorAll(".opt").forEach(x=>{if(x.dataset.v===c.a)x.classList.add("ok")});if(!r)b.classList.add("bad");fin(r,"")})}
+else{
+V().innerHTML=`<div class="box">${head}<label for="ans">Ваш ответ</label><input id="ans" autocomplete="off"><div id="next"><button class="btn" id="chk">Проверить</button></div></div>`;
+const inp=$("#ans");inp.focus();
+const check=()=>{inp.disabled=true;const r=norm(inp.value)===norm(c.a);fin(r,r?"Верно":"Неверно. Правильный ответ: "+esc(c.a))};
+$("#chk").onclick=check;inp.onkeydown=e=>{if(e.key==="Enter")check()}}}
+function rEnd(){
+const w=quiz.wrong.length;
+V().innerHTML=`<div class="box" style="text-align:center"><div class="big">${quiz.total-w} из ${quiz.total}</div><p>с первой попытки</p><div class="row" style="justify-content:center">${w?'<button class="btn" id="again">Повторить ошибки ('+w+')</button>':""}<button class="btn alt" id="menu">К выбору теста</button></div></div>`;
+if(w)$("#again").onclick=()=>{quiz.queue=shuffle(quiz.wrong);quiz.total=quiz.wrong.length;quiz.wrong=[];quiz.done=0;rQ()};
+$("#menu").onclick=()=>{quiz=null;rTest()}}
+
+function rSet(){
+const s=cur(),rows=[["bg","Цвет фона"],["ink","Цвет текста"],["field","Фон полей"]];
+V().innerHTML=`<h2>Настройки</h2><div class="box">${rows.map(([k,l])=>`<button class="srow" data-k="${k}" aria-expanded="${openC===k}"><span>${l}</span><i class="sw" style="background:${s[k]}"></i></button>${openC===k?'<div class="pk"><div class="sv" id="sv"><i></i></div><div class="hue" id="hue"><i></i></div></div>':""}`).join("")}<button class="btn alt" id="reset">Сбросить цвета</button></div>`;
+document.querySelectorAll(".srow").forEach(b=>b.onclick=()=>{openC=openC===b.dataset.k?null:b.dataset.k;rSet()});
+if(openC){let[h,sa,v]=hex2hsv(cur()[openC]);const sv=$("#sv"),hu=$("#hue"),sw=$(`.srow[data-k="${openC}"] .sw`);
+const paint=()=>{sv.style.background=`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${h},100%,50%))`;sv.firstChild.style.cssText=`left:${sa*100}%;top:${(1-v)*100}%`;hu.firstChild.style.left=h/360*100+"%"};
+const apply=()=>{const hx=hsv2hex(h,sa,v);D.s=Object.assign({},D.s||{},{[openC]:hx});theme();save();sw.style.background=hx;paint()};
+const drag=(el,fn)=>{const mv=e=>{const r=el.getBoundingClientRect();fn(Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)));apply()};el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);mv(e);el.onpointermove=mv};el.onpointerup=()=>{el.onpointermove=null}};
+drag(sv,(x,y)=>{sa=x;v=1-y});drag(hu,x=>{h=x*359.9});paint()}
+$("#reset").onclick=()=>{D.s=null;theme();save();rSet()}}
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+theme();render();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
