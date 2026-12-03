@@ -17,7 +17,8 @@
 --okbg:color-mix(in srgb,var(--ok) 18%,var(--bg));--badbg:color-mix(in srgb,var(--bad) 18%,var(--bg));
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button,label.card{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--f)}
 main{max-width:640px;margin:0 auto;padding:20px 16px 110px}
 h1{font:700 40px/1.1 var(--f);margin:24px 0 8px}
@@ -106,7 +107,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <main><div id="view"></div></main>
 <nav><i id="ind"></i><button data-t="home">Главная</button><button data-t="cards">Карточки</button><button data-t="test">Тест</button><button data-t="set">Настройки</button></nav>
 <script>
-const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=10;
+const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=11;
 const uid=()=>Math.random().toString(36).slice(2,9);
 let D={folders:[],cards:[],groups:[],s:null,mode:"choice",theme:null,lang:"en",scope:"all",sort:"date_asc",ssort:"most",paused:[]};
 try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(D,JSON.parse(r));else{const o=JSON.parse(localStorage.getItem(OLD)||"[]");if(o.length){const f={id:uid(),name:"Мои карточки"};D.folders=[f];D.cards=o.map(c=>({id:uid(),f:f.id,q:c.q,a:c.a}))}}}catch(e){}
