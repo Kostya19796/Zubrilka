@@ -40,7 +40,8 @@ textarea{min-height:70px;resize:vertical}
 .hex{width:104px;margin:0;text-transform:uppercase}
 .card.grp{align-items:center}
 .card.grp input{width:22px;height:22px;margin:0;padding:0;flex:none;accent-color:var(--accent)}
-.gt .ch{font-style:normal;display:inline-block;width:1.3em}
+.gt{display:flex;align-items:center;gap:8px}
+.card.grp{border-bottom:0}
 .opt:disabled{opacity:.35;cursor:default}
 .card .t,.opt,.q,.res{white-space:pre-wrap}
 .ver{position:fixed;right:12px;bottom:calc(64px + env(safe-area-inset-bottom,0px));font-size:13px;color:var(--muted);pointer-events:none}
@@ -79,14 +80,13 @@ nav.noclick button{pointer-events:none}
 .collapse.shut{grid-template-rows:0fr}
 .collapse>div{overflow:hidden;min-height:0}
 .chead{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 0;margin-top:6px;background:none;border:0;border-top:1px solid var(--line);cursor:pointer;font-weight:600;font-size:inherit}
-.chv{font-style:normal;display:inline-block;transition:transform .25s ease}
-[aria-expanded="false"] .chv{transform:rotate(-90deg)}
+.chv{display:block;width:18px;height:18px;flex:none;transition:transform .25s ease}
+.gt[aria-expanded="false"] .chv,.chead[aria-expanded="false"] .chv{transform:rotate(-90deg)}
 html,body{touch-action:pan-y}
 .dragging,.dragging *{user-select:none;-webkit-user-select:none}
 .ghost{position:fixed;top:calc(20px + env(safe-area-inset-top,0px));bottom:0;overflow:hidden;z-index:1;pointer-events:none;will-change:transform}
 .collapse.done>div{overflow:visible}
-.selbtn b{display:inline-block;transition:transform .25s ease}
-.sel:has(.sellist:not([hidden])) .selbtn b{transform:rotate(180deg)}
+.sel:has(.sellist:not([hidden])) .selbtn .chv{transform:rotate(180deg)}
 .btn.danger{background:var(--bad);color:#fff}
 .btn.fixed{background:#222;color:#fff;border:0;margin:4px;box-shadow:0 0 0 2px #fff,0 0 0 4px #222}
 .btn.fixed:focus-visible{outline:3px solid #ffd54f}
@@ -138,13 +138,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <nav><i id="ind"></i><button data-t="home">Главная</button><button data-t="cards">Карточки</button><button data-t="test">Тест</button><button data-t="set">Настройки</button></nav>
 <div class="ver" id="ver" hidden></div>
 <script>
-const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=19;
+const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=20;
 const uid=()=>Math.random().toString(36).slice(2,9);
 let D={folders:[],cards:[],groups:[],s:null,mode:"choice",theme:null,lang:"en",scope:"all",sort:"date_asc",ssort:"most",paused:[],nav:"both"};
 try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(D,JSON.parse(r));else{const o=JSON.parse(localStorage.getItem(OLD)||"[]");if(o.length){const f={id:uid(),name:"Мои карточки"};D.folders=[f];D.cards=o.map(c=>({id:uid(),f:f.id,q:c.q,a:c.a}))}}}catch(e){}
 if(!D.theme)D.theme=D.s?"custom":"phone";
 if(!D.groups)D.groups=[];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+let dv=0,preT=0;const save=()=>{dv++;pre();try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 const TX={
 en:{pl:{folder:["folder","folders"],card:["card","cards"]},app:"Zubrilka",nav_home:"Home",nav_cards:"Cards",nav_test:"Test",nav_set:"Settings",
 hero:"Write questions and answers, sort them into folders and test yourself.",to_cards:"Go to cards",start_test:"Start a test",
@@ -185,13 +185,15 @@ r.setProperty("--ok",s.acc);r.setProperty("color-scheme",d?"dark":"light");r.set
 const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=s.bg}
 mq.addEventListener("change",()=>{if(D.theme==="phone")theme()});
 let ROOT=null;
-const $=s=>document.querySelector(s),V=()=>ROOT||$("#view");
+const $=s=>(ROOT||document).querySelector(s),QA=s=>(ROOT||document).querySelectorAll(s),V=()=>ROOT||$("#view");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>s.toLowerCase().replace(/ё/g,"е").replace(/\s+/g," ").trim();
 let tab="home",openF=null,editId=null,scope=D.scope||"all",quiz=null,openC=null,linkId=null,addG=null,poolV=false,statV=false,custOpen=true,poolQ="",LA=[],pkSync=null;const sel=new Set();
 try{localStorage.removeItem("zubrilka-nav")}catch(e){}
 const ARW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHV='<svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function later(fn){const st=JSON.stringify(base());setTimeout(()=>{if(JSON.stringify(base())===st)fn()},240)}
 const base=()=>({tab,openF,poolV,statV});
 const live=()=>quiz&&quiz.queue.length>0;
 const withQ=()=>Object.assign(base(),{quiz:1});
@@ -206,27 +208,39 @@ restore(e.state)});
 try{history.scrollRestoration="manual"}catch(x){}
 history.replaceState({tab:"home",openF:null,poolV:false,statV:false},"");if(tab!=="home"||openF||poolV||statV)history.pushState(base(),"");
 const TABS=["home","cards","test","set"];
-function swapView(prev,next,fn){const d=TABS.indexOf(next)-TABS.indexOf(prev),v=V();
-if(NOANIM||!d||matchMedia("(prefers-reduced-motion: reduce)").matches){fn();return}
-const c=v.cloneNode(true);c.removeAttribute("id");c.className="pgc "+(d>0?"out-l":"out-r");c.setAttribute("aria-hidden","true");c.inert=true;v.parentNode.appendChild(c);
-fn();v.classList.remove("in-l","in-r");void v.offsetWidth;v.classList.add(d>0?"in-r":"in-l");
-setTimeout(()=>{c.remove();v.classList.remove("in-l","in-r")},340)}
 function applyNav(){document.querySelector("nav").classList.toggle("noclick",D.nav==="swipe")}
-let dr=null,busy=false,NOANIM=false;
+let dr=null,busy=false,NOANIM=false,GH={};
+const park=g=>{g.style.transition="";g.style.visibility="hidden";g.style.transform=`translateX(${innerWidth*2}px)`};
 function ghostFor(name){
+const c=GH[name];if(c&&c.v===dv)return c.g;if(c)c.g.remove();
 const keep={tab,openF,poolV,statV,editId,linkId,addG,quiz,openC};
 tab=name;openF=null;poolV=false;statV=false;editId=null;linkId=null;addG=null;quiz=null;
-const m=$("main").getBoundingClientRect(),g=document.createElement("div");
-g.className="ghost";g.setAttribute("aria-hidden","true");g.inert=true;g.style.left=(m.left+16)+"px";g.style.width=(m.width-32)+"px";
-g.style.transform=`translateX(${(TABS.indexOf(name)>TABS.indexOf(keep.tab)?1:-1)*innerWidth}px)`;
+const m=document.querySelector("main").getBoundingClientRect(),g=document.createElement("div");
+g.className="ghost";g.setAttribute("aria-hidden","true");g.inert=true;g.style.left=(m.left+16)+"px";g.style.width=(m.width-32)+"px";g.style.visibility="hidden";g.style.transform=`translateX(${innerWidth*2}px)`;
 document.body.appendChild(g);ROOT=g;
 try{({home:rHome,cards:rCards,test:rTest,set:rSet})[name]()}catch(e){}
 ROOT=null;({tab,openF,poolV,statV,editId,linkId,addG,quiz,openC}=keep);
-return g}
-function settle(s,commit){busy=true;const W=innerWidth,v=$("#view"),T="transform .26s cubic-bezier(.2,.8,.2,1)";
-v.style.transition=T;if(s.g)s.g.style.transition=T;
+GH[name]={g,v:dv};return g}
+function pre(){clearTimeout(preT);preT=setTimeout(prebuild,300)}
+function prebuild(){if(live())return;if((dr&&dr.on)||busy||document.querySelector(".overlay")){pre();return}
+const n=TABS.find(x=>x!==tab&&(!GH[x]||GH[x].v!==dv));if(n){ghostFor(n);preT=setTimeout(prebuild,80)}}
+function swapView(prev,next,fn){
+const a=TABS.indexOf(prev),b=TABS.indexOf(next),d=b-a;
+if(NOANIM||!d||busy||matchMedia("(prefers-reduced-motion: reduce)").matches){fn();return}
+busy=true;const W=innerWidth,v=$("#view"),sg=d>0?1:-1,gs=[];
+for(let j=a+sg;j!==b+sg;j+=sg)gs.push([j,ghostFor(TABS[j])]);
+gs.forEach(([j,g])=>{g.style.transition="none";g.style.visibility="visible";g.style.transform=`translateX(${(j-a)*W}px)`});
+void document.body.offsetWidth;
+const sec=.26+.09*(Math.abs(d)-1),T=`transform ${sec}s cubic-bezier(.2,.8,.2,1)`;
+v.style.transition=T;gs.forEach(([j,g])=>g.style.transition=T);
+$("#ind").style.transform=`translateX(${b*100}%)`;
+v.style.transform=`translateX(${-d*W}px)`;gs.forEach(([j,g])=>g.style.transform=`translateX(${(j-a-d)*W}px)`);
+setTimeout(()=>{fn();v.style.transition="";v.style.transform="";gs.forEach(([j,g])=>park(g));busy=false},sec*1000+40)}
+function settle(s,commit){busy=true;const W=innerWidth,v=$("#view"),ind=$("#ind"),T="transform .26s cubic-bezier(.2,.8,.2,1)",i=TABS.indexOf(tab);
+v.style.transition=T;ind.style.transition=T;if(s.g)s.g.style.transition=T;
 v.style.transform=`translateX(${commit?-s.dir*W:0}px)`;if(s.g)s.g.style.transform=`translateX(${commit?0:s.dir*W}px)`;
-setTimeout(()=>{if(s.g)s.g.remove();v.style.transition="";v.style.transform="";busy=false;if(commit){NOANIM=true;go(s.nb);NOANIM=false}},280)}
+ind.style.transform=`translateX(${(i+(commit?s.dir:0))*100}%)`;
+setTimeout(()=>{ind.style.transition="";v.style.transition="";v.style.transform="";if(s.g)park(s.g);busy=false;if(commit){NOANIM=true;go(s.nb);NOANIM=false}},280)}
 document.addEventListener("touchstart",e=>{
 if(busy||dr||e.touches.length!==1||D.nav==="btn"||live()||document.querySelector(".overlay")||e.target.closest(".sv,.hue,input,textarea,.sellist,.menu,nav"))return;
 const p=e.touches[0];dr={x:p.clientX,y:p.clientY,on:false,v:false,lx:p.clientX,lt:performance.now(),d:0}},{passive:true});
@@ -234,17 +248,19 @@ document.addEventListener("touchmove",e=>{
 if(!dr||dr.v)return;const p=e.touches[0],dx=p.clientX-dr.x,dy=p.clientY-dr.y;
 if(!dr.on){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(Math.abs(dy)>=Math.abs(dx)*.8){dr.v=true;return}
 dr.on=true;dr.dir=dx<0?1:-1;const i=TABS.indexOf(tab)+dr.dir;dr.nb=i>=0&&i<TABS.length?TABS[i]:null;
-if(dr.nb)dr.g=ghostFor(dr.nb);document.body.classList.add("dragging")}
+if(dr.nb){dr.g=ghostFor(dr.nb);dr.g.style.transition="none";dr.g.style.visibility="visible"}
+$("#view").style.transition="none";$("#ind").style.transition="none";document.body.classList.add("dragging")}
 const W=innerWidth;let d=dr.dir>0?Math.min(0,dx):Math.max(0,dx);d=Math.max(-W,Math.min(W,d));if(!dr.nb)d*=.25;
 dr.d=d;dr.px=dr.lx;dr.pt=dr.lt;dr.lx=p.clientX;dr.lt=performance.now();
-$("#view").style.transform=`translateX(${d}px)`;if(dr.g)dr.g.style.transform=`translateX(${dr.dir*W+d}px)`},{passive:true});
+$("#view").style.transform=`translateX(${d}px)`;if(dr.g)dr.g.style.transform=`translateX(${dr.dir*W+d}px)`;
+$("#ind").style.transform=`translateX(${(TABS.indexOf(tab)-d/W)*100}%)`},{passive:true});
 document.addEventListener("touchend",()=>{if(!dr)return;const s=dr;dr=null;if(!s.on)return;document.body.classList.remove("dragging");
 const W=innerWidth,v=s.pt?(s.lx-s.px)/Math.max(1,s.lt-s.pt):0;
 settle(s,!!s.nb&&(Math.abs(s.d)>W*.3||(Math.abs(v)>.5&&Math.sign(v)===-s.dir&&Math.abs(s.d)>30)))},{passive:true});
 document.addEventListener("touchcancel",()=>{if(dr&&dr.on){const s=dr;dr=null;document.body.classList.remove("dragging");settle(s,false)}else dr=null});
 const go=x=>{const prev=tab;tab=x;openF=null;editId=null;quiz=null;linkId=null;addG=null;poolV=false;statV=false;sel.clear();pushPage();swapView(prev,x,()=>{render();scrollTo(0,0)})};
 function ver(on){const v=$("#ver");if(v&&!ROOT){v.textContent="v"+VER;v.hidden=!on}}
-function render(){ver(false);$("#ind").style.transform=`translateX(${["home","cards","test","set"].indexOf(tab)*100}%)`;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));({home:rHome,cards:rCards,test:rTest,set:rSet})[tab]()}
+function render(){ver(false);pre();$("#ind").style.transform=`translateX(${["home","cards","test","set"].indexOf(tab)*100}%)`;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));({home:rHome,cards:rCards,test:rTest,set:rSet})[tab]()}
 function closeMenus(){document.querySelectorAll(".menu:not(.out)").forEach(m=>{m.classList.add("out");setTimeout(()=>m.remove(),160)});document.querySelectorAll(".sellist").forEach(l=>l.hidden=true)}
 document.addEventListener("click",closeMenus);
 function menu(btn,items){const had=btn.parentNode.querySelector(".menu:not(.out)");closeMenus();if(had)return;const m=document.createElement("div");m.className="menu";items.forEach(([l,fn,d])=>{const b=document.createElement("button");b.textContent=l;if(d)b.className="dd";b.onclick=fn;m.appendChild(b)});btn.parentNode.appendChild(m)}
@@ -274,15 +290,15 @@ function hex2hsv(hx){const n=parseInt(hx.slice(1),16),r=(n>>16)/255,g=((n>>8)&25
 function hsv2hex(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return"#"+[f(5),f(3),f(1)].map(x=>Math.round(x*255).toString(16).padStart(2,"0")).join("")}
 
 const SORTS=["date_asc","date_desc","az","za"];
-function sortDD(id,cur,opts){return `<label id="${id}l">${t("sort")}</label><div class="sel"><button class="selbtn" id="${id}B" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="${id}l"><span>${t("s_"+cur)}</span><b>▾</b></button><div class="sellist" id="${id}L" role="listbox" hidden>${opts.map(o=>`<button role="option" data-v="${o}" aria-selected="${o===cur}">${t("s_"+o)}</button>`).join("")}</div></div>`}
-function bindSort(id,fn){$("#"+id+"B").onclick=e=>{e.stopPropagation();const l=$("#"+id+"L"),was=l.hidden;closeMenus();l.hidden=!was};document.querySelectorAll("#"+id+"L button").forEach(b=>b.onclick=()=>fn(b.dataset.v))}
+function sortDD(id,cur,opts){return `<label id="${id}l">${t("sort")}</label><div class="sel"><button class="selbtn" id="${id}B" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="${id}l"><span>${t("s_"+cur)}</span>${CHV}</button><div class="sellist" id="${id}L" role="listbox" hidden>${opts.map(o=>`<button role="option" data-v="${o}" aria-selected="${o===cur}">${t("s_"+o)}</button>`).join("")}</div></div>`}
+function bindSort(id,fn){$("#"+id+"B").onclick=e=>{e.stopPropagation();const l=$("#"+id+"L"),was=l.hidden;closeMenus();l.hidden=!was};QA("#"+id+"L button").forEach(b=>b.onclick=()=>{$("#"+id+"B span").textContent=b.textContent;fn(b.dataset.v)})}
 function rStats(){
 const l0=D.cards.filter(c=>c.w>0),tot=l0.reduce((a,c)=>a+c.w,0),m=D.ssort||"most";
 const l=l0.slice().sort((a,b)=>m==="az"?cmp(a.q,b.q):m==="za"?cmp(b.q,a.q):((m==="most"?b.w-a.w:a.w-b.w)||cmp(a.q,b.q)));
 const fn=id=>(D.folders.find(f=>f.id===id)||{}).name||"";
 V().innerHTML=`<button class="arrow back" id="sback" aria-label="${t("back_home").replace("← ","")}">${ARW}</button><h2>${t("stats")}</h2><div class="box stats"><div><b>${l0.length}</b>${t("st_q")}</div><div><b>${tot}</b>${t("st_total")}</div></div>${sortDD("ss",m,["most","least","az","za"])}<div class="box">${l.length?l.map(c=>`<div class="card"><div class="t">${esc(c.q)}<small>${esc(fn(c.f))}</small></div><b class="cnt">×${c.w}</b></div>`).join(""):`<div class="empty">${t("no_mistakes")}</div>`}</div>${l0.length?`<button class="btn alt" id="sreset">${t("reset_stats")}</button>`:""}`;
 $("#sback").onclick=()=>history.back();
-bindSort("ss",v=>{D.ssort=v;save();rStats()});
+bindSort("ss",v=>{D.ssort=v;save();later(rStats)});
 if(l0.length)$("#sreset").onclick=()=>modal(t("reset_stats"),`<p>${t("reset_q")}</p>`,t("reset_stats"),()=>{D.cards.forEach(c=>{delete c.w});save();rStats()},1)}
 const PV=k=>{const p=pal(k);return `linear-gradient(90deg,${p.bg} 50%,${p.field} 50%)`};
 function exportF(ids,fname){
@@ -302,13 +318,13 @@ V().innerHTML=`<button class="arrow back" id="pback" aria-label="${t("back_home"
 const draw=()=>{const q=norm(poolQ),fn=id=>(D.folders.find(f=>f.id===id)||{}).name||"";
 const l=srt(D.cards.filter(c=>!q||norm(c.q).includes(q)||norm(c.a).includes(q)||norm(fn(c.f)).includes(q)),c=>c.q);
 $("#plist").innerHTML=l.length?l.map(c=>`<button class="prow" data-f="${c.f}">${esc(c.q)}<small>${esc(c.a)}</small><small>${esc(fn(c.f))}</small></button>`).join(""):`<div class="empty">${t("no_results")}</div>`;
-document.querySelectorAll(".prow").forEach(b=>b.onclick=()=>{tab="cards";openF=b.dataset.f;poolV=false;editId=null;linkId=null;addG=null;sel.clear();pushPage();render();scrollTo(0,0)})};
+QA(".prow").forEach(b=>b.onclick=()=>{tab="cards";openF=b.dataset.f;poolV=false;editId=null;linkId=null;addG=null;sel.clear();pushPage();render();scrollTo(0,0)})};
 $("#srch").oninput=e=>{poolQ=e.target.value;draw()};draw();
-bindSort("ps",v=>{D.sort=v;save();rPool()});
+bindSort("ps",v=>{D.sort=v;save();later(rPool)});
 $("#pback").onclick=()=>history.back()}
 function rHome(){ver(false);if(poolV)return rPool();if(statV)return rStats();ver(true);
 V().innerHTML=`<div class="hd"><h1>${t("app")}</h1><button class="btn alt stb" id="stats">${t("stats")}${D.cards.some(c=>c.w>0)?` · ${D.cards.filter(c=>c.w>0).length}`:""}</button></div><p>${t("hero")}</p><div class="box stats"><div><b>${D.folders.length}</b>${W(D.folders.length,"folder")}</div><div><b>${D.cards.length}</b>${W(D.cards.length,"card")}</div></div><div class="row"><button class="btn" data-go="cards">${t("to_cards")}</button><button class="btn alt" data-go="test">${t("start_test")}</button><button class="btn alt" id="pool">${t("all_cards")}</button></div>`;
-document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+QA("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 $("#pool").onclick=()=>{poolV=true;pushPage();rHome()};
 $("#stats").onclick=()=>{statV=true;pushPage();rHome()}}
 
@@ -317,7 +333,7 @@ function cardRow(c,d){const st=`style="margin-left:${d*18}px"`,tx=`${esc(c.q)}<s
 if(linkId||addG){const lk0=c.id===linkId,inn=addG&&anc(c.g).includes(addG);return `<label class="card lk" ${st}><input type="checkbox" data-s="${c.id}"${lk0||inn||sel.has(c.id)?" checked":""}${lk0||inn?" disabled":""}><span class="t">${tx}</span></label>`}
 return `<div class="card" ${st}><div class="t">${tx}</div><div class="menuwrap"><button class="dots" data-c="${c.id}" aria-label="${t("card_actions")}" aria-haspopup="true">⋮</button></div></div>`}
 function groupRow(g,d){const open=g.open!==false;
-return `<div class="card grp" style="margin-left:${d*18}px">${(linkId||addG)&&!LA.includes(g.id)?`<input type="checkbox" data-s="${g.id}"${(addG&&anc(g.p).includes(addG))||sel.has(g.id)?" checked":""}${addG&&anc(g.p).includes(addG)?" disabled":""} aria-label="${esc(g.name)}">`:""}<button class="gt" data-tg="${g.id}" aria-expanded="${open}" aria-label="${t("expand")}"><i class="ch chv">▾</i><b>${esc(g.name)}</b></button>${linkId||addG?"":`<div class="menuwrap"><button class="dots" data-g="${g.id}" aria-label="${t("group_actions")}" aria-haspopup="true">⋮</button></div>`}</div>`}
+return `<div class="card grp" style="margin-left:${d*18}px">${(linkId||addG)&&!LA.includes(g.id)?`<input type="checkbox" data-s="${g.id}"${(addG&&anc(g.p).includes(addG))||sel.has(g.id)?" checked":""}${addG&&anc(g.p).includes(addG)?" disabled":""} aria-label="${esc(g.name)}">`:""}<button class="gt" data-tg="${g.id}" aria-expanded="${open}" aria-label="${t("expand")}">${CHV}<b>${esc(g.name)}</b></button>${linkId||addG?"":`<div class="menuwrap"><button class="dots" data-g="${g.id}" aria-label="${t("group_actions")}" aria-haspopup="true">⋮</button></div>`}</div>`}
 const cmp=(a,b)=>a.trim().toLowerCase().localeCompare(b.trim().toLowerCase(),D.lang,{numeric:true});
 function srt(arr,key){const m=D.sort||"date_asc";arr=arr.slice();
 if(m==="date_desc")return arr.reverse();
@@ -334,42 +350,42 @@ function rCards(){
 if(!openF){
 V().innerHTML=`<h2>${t("folders_h")}</h2><div class="box"><label for="fn">${t("new_folder")}</label><input id="fn" placeholder="${t("folder_ph")}"><button class="btn" id="fadd">${t("create_folder")}</button></div><div class="box"><div class="row"><button class="btn alt" id="exall"${D.folders.length?"":" disabled"}>${t("export_all")}</button><button class="btn alt" id="imp">${t("import")}</button></div><div class="imsg" id="imsg" role="status"></div></div>${D.folders.length?D.folders.map(f=>{const n=D.cards.filter(c=>c.f===f.id).length;return `<div class="box">${f.id===editId?`<div class="card ed"><input id="fe" value="${esc(f.name)}"><button class="btn" id="fsave">${t("save")}</button> <button class="btn alt" id="fcancel">${t("cancel")}</button></div>`:`<div class="card"><button class="fopen" data-f="${f.id}"><b>${esc(f.name)}</b><small>${n} ${W(n,"card")}</small></button><div class="menuwrap"><button class="dots" data-f="${f.id}" aria-label="${t("folder_actions")}" aria-haspopup="true">⋮</button></div></div>`}</div>`}).join(""):`<div class="box"><div class="empty">${t("folders_empty")}</div></div>`}`;
 $("#fadd").onclick=()=>{const n=$("#fn").value.trim();if(!n)return;D.folders.push({id:uid(),name:n});save();rCards()};
-document.querySelectorAll(".fopen").forEach(b=>b.onclick=()=>{openF=b.dataset.f;pushPage();rCards()});
+QA(".fopen").forEach(b=>b.onclick=()=>{openF=b.dataset.f;pushPage();rCards()});
 $("#exall").onclick=()=>exportF(D.folders.map(f=>f.id),"zubrilka-all.json");
 $("#imp").onclick=()=>{const i=document.createElement("input");i.type="file";i.accept=".json,application/json";i.onchange=()=>{const fl=i.files[0];if(!fl)return;importFile(fl,(nf,nc)=>{if(nf<0){const m=$("#imsg");m.className="imsg err";m.textContent=t("imp_err")}else{rCards();$("#imsg").textContent=t("imp_ok",nf,nc)}})};i.click()};
-document.querySelectorAll(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.f,f=D.folders.find(x=>x.id===id);menu(b,[[t("rename"),()=>{editId=id;rCards()}],[t("export"),()=>{closeMenus();exportF([id])}],[t("delete"),()=>{closeMenus();const n=D.cards.filter(c=>c.f===id).length;confirmBox(t("del_folder"),t("del_folder_x",f.name,n),()=>{D.folders=D.folders.filter(x=>x.id!==id);D.cards=D.cards.filter(c=>c.f!==id);D.groups=D.groups.filter(g=>g.f!==id);save();rCards()})},1]])});
+QA(".dots").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.f,f=D.folders.find(x=>x.id===id);menu(b,[[t("rename"),()=>{editId=id;rCards()}],[t("export"),()=>{closeMenus();exportF([id])}],[t("delete"),()=>{closeMenus();const n=D.cards.filter(c=>c.f===id).length;confirmBox(t("del_folder"),t("del_folder_x",f.name,n),()=>{D.folders=D.folders.filter(x=>x.id!==id);D.cards=D.cards.filter(c=>c.f!==id);D.groups=D.groups.filter(g=>g.f!==id);save();rCards()})},1]])});
 if(editId){$("#fsave").onclick=()=>{const n=$("#fe").value.trim();if(!n)return;D.folders.find(x=>x.id===editId).name=n;editId=null;save();rCards()};$("#fcancel").onclick=()=>{editId=null;rCards()}}
 return}
 const f=D.folders.find(x=>x.id===openF);if(!f){openF=null;return rCards()}
 const src=linkId&&D.cards.find(c=>c.id===linkId),tg=addG&&gOf(addG);LA=src?anc(src.g):tg?anc(addG):[];
-const SO=["date_asc","date_desc","az","za"],sortUI=`<label id="sol">${t("sort")}</label><div class="sel"><button class="selbtn" id="sortBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sol"><span>${t("s_"+D.sort)}</span><b>▾</b></button><div class="sellist" id="sortList" role="listbox" hidden>${SO.map(o=>`<button role="option" data-v="${o}" aria-selected="${o===D.sort}">${t("s_"+o)}</button>`).join("")}</div></div>`,body=tree(f.id),note=src||tg?`<div class="box"><p style="color:var(--ink)">${src?t("link_note",esc(src.q)):t("add_note",esc(tg.name))}</p><div class="row"><button class="btn" id="ldone">${t(src?"link_done":"add_done")}</button><button class="btn alt" id="lcancel">${t("cancel")}</button></div><div class="err" id="lerr"></div></div>`:"";
+const SO=["date_asc","date_desc","az","za"],sortUI=`<label id="sol">${t("sort")}</label><div class="sel"><button class="selbtn" id="sortBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sol"><span>${t("s_"+D.sort)}</span>${CHV}</button><div class="sellist" id="sortList" role="listbox" hidden>${SO.map(o=>`<button role="option" data-v="${o}" aria-selected="${o===D.sort}">${t("s_"+o)}</button>`).join("")}</div></div>`,body=tree(f.id),note=src||tg?`<div class="box"><p style="color:var(--ink)">${src?t("link_note",esc(src.q)):t("add_note",esc(tg.name))}</p><div class="row"><button class="btn" id="ldone">${t(src?"link_done":"add_done")}</button><button class="btn alt" id="lcancel">${t("cancel")}</button></div><div class="err" id="lerr"></div></div>`:"";
 V().innerHTML=`<button class="arrow back" id="back" aria-label="${t("back").replace("← ","")}">${ARW}</button><h2>${esc(f.name)}</h2>${note}<div class="box"${linkId||addG?" hidden":""}><label for="q">${t("question")}</label><textarea id="q"></textarea><label for="a">${t("answer")}</label><textarea id="a"></textarea><button class="btn" id="add">${t("add_card")}</button></div>${sortUI}${body||`<div class="box"><div class="empty">${t("folder_empty")}</div></div>`}`;
 $("#back").onclick=()=>history.back();
 $("#sortBtn").onclick=e=>{e.stopPropagation();const l=$("#sortList"),was=l.hidden;closeMenus();l.hidden=!was};
-document.querySelectorAll("#sortList button").forEach(b=>b.onclick=()=>{D.sort=b.dataset.v;save();rCards()});
+QA("#sortList button").forEach(b=>b.onclick=()=>{$("#sortBtn span").textContent=b.textContent;D.sort=b.dataset.v;save();later(rCards)});
 $("#add").onclick=()=>{const q=$("#q").value.trim(),a=$("#a").value.trim();if(!q||!a)return;D.cards.push({id:uid(),f:f.id,q,a});save();rCards();$("#q").focus()};
 if(src||tg){
-document.querySelectorAll("[data-s]").forEach(i=>i.onchange=()=>i.checked?sel.add(i.dataset.s):sel.delete(i.dataset.s));
+QA("[data-s]").forEach(i=>i.onchange=()=>i.checked?sel.add(i.dataset.s):sel.delete(i.dataset.s));
 $("#lcancel").onclick=()=>{linkId=null;addG=null;sel.clear();rCards()};
 $("#ldone").onclick=()=>{if(!sel.size){$("#lerr").textContent=t("link_none");return}
 if(tg){sel.forEach(id=>{const c=D.cards.find(x=>x.id===id);if(c)c.g=tg.id;else{const h=gOf(id);if(h)h.p=tg.id}});tg.open=true;save();addG=null;sel.clear();rCards();return}
 askName(t("group_name"),"",t("create"),name=>{const g={id:uid(),f:f.id,name,p:src.g||null,open:true};D.groups.push(g);src.g=g.id;
 sel.forEach(id=>{const c=D.cards.find(x=>x.id===id);if(c)c.g=g.id;else{const h=gOf(id);if(h)h.p=g.id}});
 save();linkId=null;sel.clear();rCards()})}}
-document.querySelectorAll(".gt").forEach(b=>b.onclick=()=>{const g=gOf(b.dataset.tg);g.open=g.open===false;save();b.setAttribute("aria-expanded",g.open);const c=b.closest(".box,.gsub").querySelector(":scope>.collapse");clearTimeout(c._t);
+QA(".gt").forEach(b=>b.onclick=()=>{const g=gOf(b.dataset.tg);g.open=g.open===false;save();b.setAttribute("aria-expanded",g.open);const c=b.closest(".box,.gsub").querySelector(":scope>.collapse");clearTimeout(c._t);
 if(g.open){c.inert=false;c.classList.remove("shut");c._t=setTimeout(()=>c.classList.add("done"),320)}else{c.classList.remove("done");c.classList.add("shut");c.inert=true}});
-document.querySelectorAll(".dots[data-c]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.c;menu(b,[[t("edit"),()=>{editId=id;rCards();const q=$("#eq");if(q)q.focus()}],[t("link"),()=>{closeMenus();linkId=id;sel.clear();rCards();scrollTo(0,0)}],[t("delete"),()=>{closeMenus();confirmBox(t("del_card"),D.cards.find(c=>c.id===id).q,()=>{D.cards=D.cards.filter(c=>c.id!==id);save();rCards()})},1]])});
-document.querySelectorAll(".dots[data-g]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.g,g=gOf(id);menu(b,[[t("add_cards"),()=>{closeMenus();addG=id;sel.clear();rCards();scrollTo(0,0)}],[t("rename"),()=>{closeMenus();askName(t("rename"),g.name,t("save"),v=>{g.name=v;save();rCards()})}],[t("ungroup"),()=>{closeMenus();D.cards.forEach(c=>{if(c.g===id)c.g=g.p||null});D.groups.forEach(h=>{if(h.p===id)h.p=g.p||null});D.groups=D.groups.filter(h=>h.id!==id);save();rCards()},1]])});
+QA(".dots[data-c]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.c;menu(b,[[t("edit"),()=>{editId=id;rCards();const q=$("#eq");if(q)q.focus()}],[t("link"),()=>{closeMenus();linkId=id;sel.clear();rCards();scrollTo(0,0)}],[t("delete"),()=>{closeMenus();confirmBox(t("del_card"),D.cards.find(c=>c.id===id).q,()=>{D.cards=D.cards.filter(c=>c.id!==id);save();rCards()})},1]])});
+QA(".dots[data-g]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.g,g=gOf(id);menu(b,[[t("add_cards"),()=>{closeMenus();addG=id;sel.clear();rCards();scrollTo(0,0)}],[t("rename"),()=>{closeMenus();askName(t("rename"),g.name,t("save"),v=>{g.name=v;save();rCards()})}],[t("ungroup"),()=>{closeMenus();D.cards.forEach(c=>{if(c.g===id)c.g=g.p||null});D.groups.forEach(h=>{if(h.p===id)h.p=g.p||null});D.groups=D.groups.filter(h=>h.id!==id);save();rCards()},1]])});
 if(editId){$("#esave").onclick=()=>{const q=$("#eq").value.trim(),a=$("#ea").value.trim();if(!q||!a)return;const c=D.cards.find(x=>x.id===editId);c.q=q;c.a=a;editId=null;save();rCards()};$("#ecancel").onclick=()=>{editId=null;rCards()}}}
 
 const scopeOpts=()=>[{v:"all",l:t("all_opt",D.cards.length)},...D.folders.map(f=>({v:f.id,l:`${f.name} (${D.cards.filter(c=>c.f===f.id).length})`}))];
 function rTest(){
 if(scope!=="all"&&!D.folders.some(f=>f.id===scope))scope="all";
-V().innerHTML=`<h2>${t("test_h")}</h2><div class="box"><label id="sl">${t("what")}</label><div class="sel"><button class="selbtn" id="scopeBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sl"><span id="scopeLbl">${esc(scopeOpts().find(o=>o.v===scope).l)}</span><b>▾</b></button><div class="sellist" id="scopeList" role="listbox" hidden>${scopeOpts().map(o=>`<button role="option" data-v="${o.v}" aria-selected="${o.v===scope}">${esc(o.l)}</button>`).join("")}</div></div><label id="ml">${t("how")}</label><div class="seg" role="radiogroup" aria-labelledby="ml"><button role="radio" data-m="choice" aria-checked="${D.mode==="choice"}">${t("m_choice")}</button><button role="radio" data-m="type" aria-checked="${D.mode==="type"}">${t("m_type")}</button></div><button class="btn" id="start">${t("start")}</button><div class="err" id="err"></div></div>${pausedHTML()}`;
+V().innerHTML=`<h2>${t("test_h")}</h2><div class="box"><label id="sl">${t("what")}</label><div class="sel"><button class="selbtn" id="scopeBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sl"><span id="scopeLbl">${esc(scopeOpts().find(o=>o.v===scope).l)}</span>${CHV}</button><div class="sellist" id="scopeList" role="listbox" hidden>${scopeOpts().map(o=>`<button role="option" data-v="${o.v}" aria-selected="${o.v===scope}">${esc(o.l)}</button>`).join("")}</div></div><label id="ml">${t("how")}</label><div class="seg" role="radiogroup" aria-labelledby="ml"><button role="radio" data-m="choice" aria-checked="${D.mode==="choice"}">${t("m_choice")}</button><button role="radio" data-m="type" aria-checked="${D.mode==="type"}">${t("m_type")}</button></div><button class="btn" id="start">${t("start")}</button><div class="err" id="err"></div></div>${pausedHTML()}`;
 $("#scopeBtn").onclick=e=>{e.stopPropagation();const l=$("#scopeList"),was=l.hidden;closeMenus();l.hidden=!was};
-document.querySelectorAll("#scopeList button").forEach(b=>b.onclick=()=>{scope=b.dataset.v;D.scope=scope;save();$("#scopeLbl").textContent=b.textContent;document.querySelectorAll("#scopeList button").forEach(x=>x.setAttribute("aria-selected",x===b))});
-document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{D.mode=b.dataset.m;save();document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-checked",x===b));seg(b.parentNode)});
-bindPaused();document.querySelectorAll(".seg").forEach(seg);
+QA("#scopeList button").forEach(b=>b.onclick=()=>{scope=b.dataset.v;D.scope=scope;save();$("#scopeLbl").textContent=b.textContent;QA("#scopeList button").forEach(x=>x.setAttribute("aria-selected",x===b))});
+QA(".seg button").forEach(b=>b.onclick=()=>{D.mode=b.dataset.m;save();QA(".seg button").forEach(x=>x.setAttribute("aria-checked",x===b));seg(b.parentNode)});
+bindPaused();QA(".seg").forEach(seg);
 $("#start").onclick=()=>{
 const pool=scope==="all"?D.cards:D.cards.filter(c=>c.f===scope);
 if(!pool.length){$("#err").textContent=t("need_card");return}
@@ -377,8 +393,8 @@ quiz={pool,queue:shuffle(pool),total:pool.length,done:0,wrong:[],mode:D.mode,sco
 const nameOf=sc=>sc==="all"?t("all_f"):(D.folders.find(f=>f.id===sc)||{}).name||"—";
 function pausedHTML(){return D.paused.length?`<h2 style="margin-top:24px">${t("paused_h")}</h2><div class="box">${D.paused.map(p=>`<div class="card"><button class="fopen" data-p="${p.id}"><b>${esc(nameOf(p.scope))}</b><small>${t("m_"+p.mode)} · ${t("score",p.done,p.total)}</small></button><div class="menuwrap"><button class="dots" data-pd="${p.id}" aria-label="${t("delete")}" aria-haspopup="true">⋮</button></div></div>`).join("")}</div>`:""}
 function bindPaused(){
-document.querySelectorAll(".fopen[data-p]").forEach(b=>b.onclick=()=>resume(b.dataset.p));
-document.querySelectorAll(".dots[data-pd]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.pd;menu(b,[[t("delete"),()=>{closeMenus();confirmBox(t("del_paused"),"",()=>{D.paused=D.paused.filter(x=>x.id!==id);save();rTest()})},1]])})}
+QA(".fopen[data-p]").forEach(b=>b.onclick=()=>resume(b.dataset.p));
+QA(".dots[data-pd]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.pd;menu(b,[[t("delete"),()=>{closeMenus();confirmBox(t("del_paused"),"",()=>{D.paused=D.paused.filter(x=>x.id!==id);save();rTest()})},1]])})}
 function pauseQuiz(){const q=quiz;D.paused.push({id:uid(),scope:q.scope,mode:q.mode,pool:q.pool.map(c=>c.id),queue:q.queue.map(c=>c.id),wrong:q.wrong.map(c=>c.id),total:q.total,done:q.done});save();quiz=null;history.back()}
 function resume(id){const p=D.paused.find(x=>x.id===id);if(!p)return;
 const by=new Map(D.cards.map(c=>[c.id,c])),get=a=>a.map(i=>by.get(i)).filter(Boolean),queue=get(p.queue);
@@ -394,7 +410,7 @@ if(quiz.mode==="choice"){
 const ans=shuffle([c.a,...distract(c)]);
 V().innerHTML=`<div class="box">${head}${ans.map(o=>`<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join("")}${'<button class="opt" disabled aria-hidden="true">—</button>'.repeat(4-ans.length)}<div id="next"></div></div>`;
 $("#qback").onclick=pauseQuiz;let got=false;
-document.querySelectorAll(".opt:not(:disabled)").forEach(b=>b.onclick=()=>{if(got)return;got=true;const r=b.dataset.v===c.a;document.querySelectorAll(".opt").forEach(x=>{if(x.dataset.v===c.a)x.classList.add("ok")});if(!r)b.classList.add("bad");fin(r,"")})}
+QA(".opt:not(:disabled)").forEach(b=>b.onclick=()=>{if(got)return;got=true;const r=b.dataset.v===c.a;QA(".opt").forEach(x=>{if(x.dataset.v===c.a)x.classList.add("ok")});if(!r)b.classList.add("bad");fin(r,"")})}
 else{
 V().innerHTML=`<div class="box">${head}<label for="ans">${t("your_answer")}</label><input id="ans" autocomplete="off"><div id="next"><button class="btn" id="chk">${t("check")}</button></div></div>`;
 $("#qback").onclick=pauseQuiz;const inp=$("#ans");inp.focus();
@@ -412,19 +428,19 @@ const rows=[["bg",t("c_bg")],["ink",t("c_ink")],["field",t("c_field")],["acc",t(
 if(!cu)openC=null;
 V().innerHTML=`<h2>${t("nav_set")}</h2><div class="box"><label id="ll">${t("language")}</label><div class="seg" role="radiogroup" aria-labelledby="ll" style="margin:0"><button role="radio" data-lang="en" aria-checked="${D.lang==="en"}">English</button><button role="radio" data-lang="ru" aria-checked="${D.lang==="ru"}">Русский</button></div></div>
 <div class="box"><label id="nl">${t("navmode")}</label><div class="seg" role="radiogroup" aria-labelledby="nl" style="margin:0"><button role="radio" data-nv="swipe" aria-checked="${D.nav==="swipe"}">${t("nv_swipe")}</button><button role="radio" data-nv="btn" aria-checked="${D.nav==="btn"}">${t("nv_btn")}</button><button role="radio" data-nv="both" aria-checked="${D.nav==="both"||!D.nav}">${t("nv_both")}</button></div></div>
-<div class="box"><label id="tl">${t("theme")}</label><div class="sel"><button class="selbtn" id="thBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tl"><span class="tn"><i class="pv" style="background:${PV(D.theme)}"></i>${t("th_"+D.theme)}</span><b>▾</b></button><div class="sellist" id="thList" role="listbox" hidden>${["light","dark","black","phone","custom"].map(k=>`<button class="thopt" role="option" data-th="${k}" aria-selected="${D.theme===k}"><i class="pv" style="background:${PV(k)}"></i>${t("th_"+k)}</button>`).join("")}</div></div>
-${cu?`<button class="chead" id="chead" aria-expanded="${custOpen}"><span>${t("cust")}</span><i class="chv">▾</i></button><div class="collapse${custOpen?"":" shut"}" id="cbody"${custOpen?"":" inert"}><div>`+rows.map(([k,l])=>`<div class="srow2"><button class="srow" data-k="${k}" aria-expanded="${openC===k}"><span>${l}</span><i class="sw" style="background:${s[k]}"></i></button><input class="hex" data-h="${k}" value="${s[k]}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${t("hex")}: ${l}"></div>${openC===k?'<div class="pk"><div class="sv" id="sv"><i></i></div><div class="hue" id="hue"><i></i></div></div>':""}`).join("")+`<button class="btn fixed" id="reset">${t("reset")}</button></div></div>`:""}</div>`;
-document.querySelectorAll(".seg").forEach(seg);
-document.querySelectorAll("[data-nv]").forEach(b=>b.onclick=()=>{const sg=b.parentNode;sg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-checked",x===b));seg(sg);D.nav=b.dataset.nv;save();applyNav()});
-document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{if(D.lang===b.dataset.lang)return;const sg=b.parentNode;sg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-checked",x===b));seg(sg);D.lang=b.dataset.lang;save();setTimeout(()=>{applyLang();if(tab==="set")rSet()},260)});
+<div class="box"><label id="tl">${t("theme")}</label><div class="sel"><button class="selbtn" id="thBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tl"><span class="tn"><i class="pv" style="background:${PV(D.theme)}"></i>${t("th_"+D.theme)}</span>${CHV}</button><div class="sellist" id="thList" role="listbox" hidden>${["light","dark","black","phone","custom"].map(k=>`<button class="thopt" role="option" data-th="${k}" aria-selected="${D.theme===k}"><i class="pv" style="background:${PV(k)}"></i>${t("th_"+k)}</button>`).join("")}</div></div>
+${cu?`<button class="chead" id="chead" aria-expanded="${custOpen}"><span>${t("cust")}</span>${CHV}</button><div class="collapse${custOpen?"":" shut"}" id="cbody"${custOpen?"":" inert"}><div>`+rows.map(([k,l])=>`<div class="srow2"><button class="srow" data-k="${k}" aria-expanded="${openC===k}"><span>${l}</span><i class="sw" style="background:${s[k]}"></i></button><input class="hex" data-h="${k}" value="${s[k]}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${t("hex")}: ${l}"></div>${openC===k?'<div class="pk"><div class="sv" id="sv"><i></i></div><div class="hue" id="hue"><i></i></div></div>':""}`).join("")+`<button class="btn fixed" id="reset">${t("reset")}</button></div></div>`:""}</div>`;
+QA(".seg").forEach(seg);
+QA("[data-nv]").forEach(b=>b.onclick=()=>{const sg=b.parentNode;sg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-checked",x===b));seg(sg);D.nav=b.dataset.nv;save();applyNav()});
+QA("[data-lang]").forEach(b=>b.onclick=()=>{if(D.lang===b.dataset.lang)return;const sg=b.parentNode;sg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-checked",x===b));seg(sg);D.lang=b.dataset.lang;save();setTimeout(()=>{applyLang();if(tab==="set")rSet()},260)});
 $("#thBtn").onclick=e=>{e.stopPropagation();const l=$("#thList"),was=l.hidden;closeMenus();l.hidden=!was};
-document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{const k=b.dataset.th;if(k==="custom"&&!D.s)D.s=Object.assign({},pal());D.theme=k;theme();save();rSet()});
+QA("[data-th]").forEach(b=>b.onclick=()=>{const k=b.dataset.th;if(k==="custom"&&!D.s)D.s=Object.assign({},pal());D.theme=k;theme();save();const tn=$("#thBtn .tn");if(tn&&tn.lastChild)tn.lastChild.textContent=t("th_"+k);later(rSet)});
 pkSync=null;
 if(!cu)return;
 $("#chead").onclick=()=>{custOpen=!custOpen;$("#cbody").classList.toggle("shut",!custOpen);$("#cbody").inert=!custOpen;$("#chead").setAttribute("aria-expanded",custOpen)};
 $("#reset").onclick=()=>{D.s=Object.assign({},TH.light);theme();save();rSet()};
-document.querySelectorAll(".srow").forEach(b=>b.onclick=()=>{openC=openC===b.dataset.k?null:b.dataset.k;rSet()});
-document.querySelectorAll(".hex").forEach(i=>i.oninput=()=>{let v=i.value.trim();if(/^[0-9a-f]{6}$/i.test(v))v="#"+v;if(!/^#[0-9a-f]{6}$/i.test(v))return;v=v.toLowerCase();const k=i.dataset.h;setCol(k,v);$(`.srow[data-k="${k}"] .sw`).style.background=v;if(openC===k&&pkSync)pkSync(v)});
+QA(".srow").forEach(b=>b.onclick=()=>{openC=openC===b.dataset.k?null:b.dataset.k;rSet()});
+QA(".hex").forEach(i=>i.oninput=()=>{let v=i.value.trim();if(/^[0-9a-f]{6}$/i.test(v))v="#"+v;if(!/^#[0-9a-f]{6}$/i.test(v))return;v=v.toLowerCase();const k=i.dataset.h;setCol(k,v);$(`.srow[data-k="${k}"] .sw`).style.background=v;if(openC===k&&pkSync)pkSync(v)});
 if(openC){let[h,sa,v]=hex2hsv(s[openC]);const sv=$("#sv"),hu=$("#hue"),sw=$(`.srow[data-k="${openC}"] .sw`),hx=$(`.hex[data-h="${openC}"]`);
 const paint=()=>{sv.style.background=`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${h},100%,50%))`;sv.firstChild.style.cssText=`left:${sa*100}%;top:${(1-v)*100}%`;hu.firstChild.style.left=h/360*100+"%"};
 const apply=()=>{const c=hsv2hex(h,sa,v);setCol(openC,c);sw.style.background=c;hx.value=c;paint()};
