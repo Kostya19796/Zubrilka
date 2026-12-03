@@ -55,6 +55,7 @@ textarea{min-height:70px;resize:vertical}
 .arrow{display:flex;align-items:center;justify-content:center;width:52px;height:52px;padding:0;margin-bottom:12px;font-size:32px;line-height:1;background:none;color:var(--ink);border:1px solid var(--line);border-radius:14px;cursor:pointer}
 .arrow svg{display:block;width:30px;height:30px}
 .gsub{border:1px solid var(--line);border-radius:12px;padding:4px 10px;margin:8px 0;background:var(--bg)}
+.edge main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 .btn.danger{background:var(--bad);color:#fff}
 .btn.fixed{background:#222;color:#fff;border:0;margin:4px;box-shadow:0 0 0 2px #fff,0 0 0 4px #222}
 .btn.fixed:focus-visible{outline:3px solid #ffd54f}
@@ -109,9 +110,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <main><div id="view"></div></main>
 <nav><i id="ind"></i><button data-t="home">Главная</button><button data-t="cards">Карточки</button><button data-t="test">Тест</button><button data-t="set">Настройки</button></nav>
 <script>
-const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=15;
+const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=16;
 const uid=()=>Math.random().toString(36).slice(2,9);
-let D={folders:[],cards:[],groups:[],s:null,mode:"choice",theme:null,lang:"en",scope:"all",sort:"date_asc",ssort:"most",paused:[]};
+let D={folders:[],cards:[],groups:[],s:null,mode:"choice",theme:null,lang:"en",scope:"all",sort:"date_asc",ssort:"most",paused:[],edge:false};
 try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(D,JSON.parse(r));else{const o=JSON.parse(localStorage.getItem(OLD)||"[]");if(o.length){const f={id:uid(),name:"Мои карточки"};D.folders=[f];D.cards=o.map(c=>({id:uid(),f:f.id,q:c.q,a:c.a}))}}}catch(e){}
 if(!D.theme)D.theme=D.s?"custom":"phone";
 if(!D.groups)D.groups=[];
@@ -127,7 +128,7 @@ back:"← Folders",question:"Question",answer:"Correct answer",add_card:"Add car
 link_note:q=>`Select what to link with: <b>${q}</b>`,link_done:"Link selected",all_cards:"All cards",pause:"Save and exit",leave_t:"End the test?",leave_q:"Your progress in this test will be lost. To come back to it later, use the arrow at the top instead.",end_test:"End test",keep_going:"Keep going",paused_h:"Paused tests",all_f:"All folders",del_paused:"Delete the paused test?",stats:"Mistakes",st_q:"questions",st_total:"mistakes in total",no_mistakes:"No mistakes yet. Take a test!",reset_stats:"Reset statistics",reset_q:"Clear all mistake counts? This cannot be undone.",s_most:"Most mistakes first",s_least:"Fewest mistakes first",back_home:"← Home",search:"Search",search_ph:"Question, answer or folder",no_results:"Nothing found.",export_all:"Export all",import:"Import",export:"Export",imp_err:"Could not read this file.",imp_ok:(f,c)=>`Imported ${f} ${W(f,"folder")} and ${c} ${W(c,"card")}`,add_cards:"Add cards",add_note:g=>`Select what to add to: <b>${g}</b>`,add_done:"Add selected",link_none:"Select at least one item.",group_name:"Name this link group",group_ph:"Group name",
 test_h:"Test",what:"What to test",all_opt:n=>`All folders (${n})`,how:"How to answer",m_choice:"Choices",m_type:"Type answer",start:"Start",need_card:"Add at least one card first.",
 q_of:(a,b)=>`Question ${a} of ${b}`,your_answer:"Your answer",check:"Check",wrong:a=>`Wrong. Correct answer: ${a}`,right:"Correct",next:"Next",score:(a,b)=>`${a} of ${b}`,first_try:"on the first try",retry:n=>`Retry mistakes (${n})`,to_setup:"Back to test setup",
-language:"Language",sort:"Sort",s_date_asc:"Date added: oldest first",s_date_desc:"Date added: newest first",s_az:"Alphabetical: A–Z",s_za:"Alphabetical: Z–A",theme:"Theme",th_light:"Light",th_dark:"Dark",th_black:"Black",th_phone:"System",th_custom:"Custom",c_bg:"Background",c_acc:"Accent",c_ink:"Text",c_field:"Fields",hex:"HEX code",reset:"Reset colors"},
+language:"Language",edge:"Phone button bar",edge_off:"Separate",edge_on:"Merged",edge_hint:"Merged: the app draws under the phone’s button bar, so both share one background. If the bottom menu disappears, switch back to Separate.",sort:"Sort",s_date_asc:"Date added: oldest first",s_date_desc:"Date added: newest first",s_az:"Alphabetical: A–Z",s_za:"Alphabetical: Z–A",theme:"Theme",th_light:"Light",th_dark:"Dark",th_black:"Black",th_phone:"System",th_custom:"Custom",c_bg:"Background",c_acc:"Accent",c_ink:"Text",c_field:"Fields",hex:"HEX code",reset:"Reset colors"},
 ru:{pl:{folder:["папка","папки","папок"],card:["карточка","карточки","карточек"]},app:"Зубрилка",nav_home:"Главная",nav_cards:"Карточки",nav_test:"Тест",nav_set:"Настройки",
 hero:"Пишите вопросы и ответы, раскладывайте их по папкам и проверяйте себя.",to_cards:"К карточкам",start_test:"Начать тест",
 folders_h:"Папки",new_folder:"Новая папка",folder_ph:"Например, История",create_folder:"Создать папку",folders_empty:"Создайте первую папку, а затем добавляйте в неё карточки.",
@@ -138,9 +139,10 @@ back:"← Папки",question:"Вопрос",answer:"Правильный от�
 link_note:q=>`Отметьте, что связать с вопросом: <b>${q}</b>`,link_done:"Связать отмеченное",all_cards:"Все карточки",pause:"Сохранить и выйти",leave_t:"Закончить тест?",leave_q:"Прогресс этого теста пропадёт. Чтобы вернуться к нему позже, нажмите стрелку сверху.",end_test:"Закончить тест",keep_going:"Продолжить",paused_h:"Сохранённые тесты",all_f:"Все папки",del_paused:"Удалить сохранённый тест?",stats:"Ошибки",st_q:"вопросов",st_total:"ошибок всего",no_mistakes:"Ошибок пока нет. Пройдите тест!",reset_stats:"Сбросить статистику",reset_q:"Обнулить счётчики ошибок? Это нельзя отменить.",s_most:"Сначала с наибольшим числом ошибок",s_least:"Сначала с наименьшим числом ошибок",back_home:"← Главная",search:"Поиск",search_ph:"Вопрос, ответ или папка",no_results:"Ничего не найдено.",export_all:"Экспорт всех",import:"Импорт",export:"Экспорт",imp_err:"Не удалось прочитать файл.",imp_ok:(f,c)=>`Импортировано: ${f} ${W(f,"folder")}, ${c} ${W(c,"card")}`,add_cards:"Добавить карточки",add_note:g=>`Отметьте, что добавить в связку: <b>${g}</b>`,add_done:"Добавить отмеченное",link_none:"Отметьте хотя бы один элемент.",group_name:"Как назвать связку?",group_ph:"Название связки",
 test_h:"Тест",what:"Что проверяем",all_opt:n=>`Общий: все папки (${n})`,how:"Как отвечать",m_choice:"Варианты",m_type:"Свой ответ",start:"Начать",need_card:"Сначала добавьте хотя бы одну карточку.",
 q_of:(a,b)=>`Вопрос ${a} из ${b}`,your_answer:"Ваш ответ",check:"Проверить",wrong:a=>`Неверно. Правильный ответ: ${a}`,right:"Верно",next:"Дальше",score:(a,b)=>`${a} из ${b}`,first_try:"с первой попытки",retry:n=>`Повторить ошибки (${n})`,to_setup:"К выбору теста",
-language:"Язык",sort:"Сортировка",s_date_asc:"Дата добавления: сначала старые",s_date_desc:"Дата добавления: сначала новые",s_az:"По алфавиту: А–Я",s_za:"По алфавиту: Я–А",theme:"Тема",th_light:"Светлая",th_dark:"Тёмная",th_black:"Чёрная",th_phone:"Системная",th_custom:"Кастомная",c_bg:"Цвет фона",c_acc:"Цвет акцента",c_ink:"Цвет текста",c_field:"Фон полей",hex:"HEX-код",reset:"Сбросить цвета"}};
+language:"Язык",edge:"Панель кнопок телефона",edge_off:"Отдельно",edge_on:"Слитно",edge_hint:"Слитно: приложение рисуется под кнопками телефона, поэтому у них общий фон. Если нижнее меню пропадёт, верните «Отдельно».",sort:"Сортировка",s_date_asc:"Дата добавления: сначала старые",s_date_desc:"Дата добавления: сначала новые",s_az:"По алфавиту: А–Я",s_za:"По алфавиту: Я–А",theme:"Тема",th_light:"Светлая",th_dark:"Тёмная",th_black:"Чёрная",th_phone:"Системная",th_custom:"Кастомная",c_bg:"Цвет фона",c_acc:"Цвет акцента",c_ink:"Цвет текста",c_field:"Фон полей",hex:"HEX-код",reset:"Сбросить цвета"}};
 const t=(k,...a)=>{const v=TX[D.lang][k]??TX.en[k]??k;return typeof v==="function"?v(...a):v};
 const W=(n,k)=>{const w=TX[D.lang].pl[k];if(D.lang==="ru"){const a=n%10,b=n%100;return a==1&&b!=11?w[0]:a>=2&&a<=4&&(b<10||b>=20)?w[1]:w[2]}return n==1?w[0]:w[1]};
+function applyEdge(){const m=document.querySelector('meta[name="viewport"]');if(m)m.content="width=device-width, initial-scale=1"+(D.edge?", viewport-fit=cover":"");document.documentElement.classList.toggle("edge",!!D.edge)}
 function applyLang(){document.documentElement.lang=D.lang;document.title=t("app");document.querySelectorAll("nav button").forEach(b=>b.textContent=t("nav_"+b.dataset.t))}
 const TH={light:{bg:"#f3f5f1",ink:"#17231d",field:"#ffffff",acc:"#1f6f50"},dark:{bg:"#0f1a2e",ink:"#e6edf7",field:"#1b2b47",acc:"#5aa9ff"},black:{bg:"#000000",ink:"#f2f2f2",field:"#1a1a1a",acc:"#e8e8e8"}};
 const mq=matchMedia("(prefers-color-scheme: dark)");
@@ -345,8 +347,10 @@ function rSet(){
 const rows=[["bg",t("c_bg")],["ink",t("c_ink")],["field",t("c_field")],["acc",t("c_acc")]],s=pal(),cu=D.theme==="custom";
 if(!cu)openC=null;
 V().innerHTML=`<h2>${t("nav_set")}</h2><div class="box"><label id="ll">${t("language")}</label><div class="seg" role="radiogroup" aria-labelledby="ll" style="margin:0"><button role="radio" data-lang="en" aria-checked="${D.lang==="en"}">English</button><button role="radio" data-lang="ru" aria-checked="${D.lang==="ru"}">Русский</button></div></div>
+<div class="box"><label id="el">${t("edge")}</label><div class="seg" role="radiogroup" aria-labelledby="el" style="margin:0 0 10px"><button role="radio" data-edge="0" aria-checked="${!D.edge}">${t("edge_off")}</button><button role="radio" data-edge="1" aria-checked="${!!D.edge}">${t("edge_on")}</button></div><p style="margin:0;font-size:14px">${t("edge_hint")}</p></div>
 <div class="box"><label id="tl">${t("theme")}</label><div class="sel"><button class="selbtn" id="thBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tl"><span class="tn"><i class="pv" style="background:${PV(D.theme)}"></i>${t("th_"+D.theme)}</span><b>▾</b></button><div class="sellist" id="thList" role="listbox" hidden>${["light","dark","black","phone","custom"].map(k=>`<button class="thopt" role="option" data-th="${k}" aria-selected="${D.theme===k}"><i class="pv" style="background:${PV(k)}"></i>${t("th_"+k)}</button>`).join("")}</div></div>
 ${cu?rows.map(([k,l])=>`<div class="srow2"><button class="srow" data-k="${k}" aria-expanded="${openC===k}"><span>${l}</span><i class="sw" style="background:${s[k]}"></i></button><input class="hex" data-h="${k}" value="${s[k]}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${t("hex")}: ${l}"></div>${openC===k?'<div class="pk"><div class="sv" id="sv"><i></i></div><div class="hue" id="hue"><i></i></div></div>':""}`).join("")+`<button class="btn fixed" id="reset">${t("reset")}</button>`:""}</div>`;
+document.querySelectorAll("[data-edge]").forEach(b=>b.onclick=()=>{D.edge=b.dataset.edge==="1";save();applyEdge();rSet()});
 document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{D.lang=b.dataset.lang;save();applyLang();rSet()});
 $("#thBtn").onclick=e=>{e.stopPropagation();const l=$("#thList"),was=l.hidden;closeMenus();l.hidden=!was};
 document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{const k=b.dataset.th;if(k==="custom"&&!D.s)D.s=Object.assign({},pal());D.theme=k;theme();save();rSet()});
@@ -363,7 +367,7 @@ const drag=(el,fn)=>{const mv=e=>{const r=el.getBoundingClientRect();fn(Math.min
 drag(sv,(x,y)=>{sa=x;v=1-y});drag(hu,x=>{h=x*359.9});paint()}}
 
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(quiz&&quiz.queue.length&&tab==="test")modal(t("leave_t"),`<p>${t("leave_q")}</p>`,t("end_test"),()=>go(b.dataset.t),1,t("keep_going"));else go(b.dataset.t)});
-theme();applyLang();render();
+theme();applyLang();applyEdge();render();
 if(D.live){const p=Object.assign({id:uid()},D.live);D.live=null;D.paused.push(p);save();tab="test";openF=null;poolV=false;statV=false;render();history.replaceState(base(),"");resume(p.id)}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
