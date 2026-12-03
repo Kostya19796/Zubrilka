@@ -16,10 +16,10 @@
 --muted:color-mix(in srgb,var(--ink) 62%,var(--bg));--line:color-mix(in srgb,var(--ink) 18%,var(--bg));--surface:color-mix(in srgb,var(--bg),var(--ink) 5%);
 --okbg:color-mix(in srgb,var(--ok) 18%,var(--bg));--badbg:color-mix(in srgb,var(--bad) 18%,var(--bg));
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg);overscroll-behavior-y:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 button,label.card{-webkit-user-select:none;user-select:none;touch-action:manipulation}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--f)}
+body{margin:0;overscroll-behavior-y:none;background:var(--bg);color:var(--ink);font:17px/1.5 var(--f)}
 main{max-width:640px;margin:0 auto;padding:20px 16px 110px}
 h1{font:700 40px/1.1 var(--f);margin:24px 0 8px}
 h2{font:700 24px/1.2 var(--f);margin:0 0 14px}
@@ -109,7 +109,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <main><div id="view"></div></main>
 <nav><i id="ind"></i><button data-t="home">Главная</button><button data-t="cards">Карточки</button><button data-t="test">Тест</button><button data-t="set">Настройки</button></nav>
 <script>
-const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=14;
+const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=15;
 const uid=()=>Math.random().toString(36).slice(2,9);
 let D={folders:[],cards:[],groups:[],s:null,mode:"choice",theme:null,lang:"en",scope:"all",sort:"date_asc",ssort:"most",paused:[]};
 try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(D,JSON.parse(r));else{const o=JSON.parse(localStorage.getItem(OLD)||"[]");if(o.length){const f={id:uid(),name:"Мои карточки"};D.folders=[f];D.cards=o.map(c=>({id:uid(),f:f.id,q:c.q,a:c.a}))}}}catch(e){}
@@ -157,20 +157,27 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>s.toLowerCase().replace(/ё/g,"е").replace(/\s+/g," ").trim();
 let tab="home",openF=null,editId=null,scope=D.scope||"all",quiz=null,openC=null,linkId=null,addG=null,poolV=false,statV=false,poolQ="",LA=[],pkSync=null;const sel=new Set();
+try{const n=JSON.parse(localStorage.getItem("zubrilka-nav")||"null");if(n&&["home","cards","test","set"].includes(n.tab)){tab=n.tab;openF=n.openF||null;poolV=!!n.poolV;statV=!!n.statV;if(openF&&!D.folders.some(f=>f.id===openF))openF=null}}catch(e){}
 const ARW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const base=()=>({tab,openF,poolV,statV});
 const live=()=>quiz&&quiz.queue.length>0;
 const withQ=()=>Object.assign(base(),{quiz:1});
-function pushPage(){const st=base();if(JSON.stringify(history.state)!==JSON.stringify(st))history[history.state&&history.state.quiz?"replaceState":"pushState"](st,"")}
+const saveNav=()=>{try{localStorage.setItem("zubrilka-nav",JSON.stringify(base()))}catch(e){}};
+function pushPage(){saveNav();const st=base();if(JSON.stringify(history.state)!==JSON.stringify(st))history[history.state&&history.state.quiz?"replaceState":"pushState"](st,"")}
 const pushQuiz=()=>history.pushState(withQ(),"");
-function restore(st){st=st||{};tab=st.tab||"home";openF=st.openF||null;poolV=!!st.poolV;statV=!!st.statV;editId=null;linkId=null;addG=null;sel.clear();quiz=null;render();scrollTo(0,0)}
+function restore(st){st=st||{};tab=st.tab||"home";openF=st.openF||null;poolV=!!st.poolV;statV=!!st.statV;editId=null;linkId=null;addG=null;sel.clear();quiz=null;saveNav();render();scrollTo(0,0)}
 addEventListener("popstate",e=>{
 const o=document.querySelector(".overlay");
 if(o){const n=$("#dno");if(n)n.click();else o.remove();history.pushState(live()?withQ():base(),"");return}
 if(live()){history.pushState(withQ(),"");modal(t("leave_t"),`<p>${t("leave_q")}</p>`,t("end_test"),()=>{quiz=null;history.back()},1,t("keep_going"));return}
 restore(e.state)});
 try{history.scrollRestoration="manual"}catch(x){}
-history.replaceState(base(),"");
+history.replaceState({tab:"home",openF:null,poolV:false,statV:false},"");if(tab!=="home"||openF||poolV||statV)history.pushState(base(),"");
+function snapQuiz(q){return{scope:q.scope,mode:q.mode,pool:q.pool.map(c=>c.id),queue:q.queue.map(c=>c.id),wrong:q.wrong.map(c=>c.id),total:q.total,done:q.done}}
+function saveLive(){if(live()){D.live=snapQuiz(quiz);save()}}
+addEventListener("pagehide",saveLive);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)saveLive();else if(D.live){D.live=null;save()}});
+addEventListener("pageshow",()=>{if(D.live&&live()){D.live=null;save()}});
 const go=x=>{tab=x;openF=null;editId=null;quiz=null;linkId=null;addG=null;poolV=false;statV=false;sel.clear();pushPage();render();scrollTo(0,0)};
 function render(){$("#ind").style.transform=`translateX(${["home","cards","test","set"].indexOf(tab)*100}%)`;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));({home:rHome,cards:rCards,test:rTest,set:rSet})[tab]()}
 function closeMenus(){document.querySelectorAll(".menu").forEach(m=>m.remove());document.querySelectorAll(".sellist").forEach(l=>l.hidden=true)}
@@ -357,6 +364,7 @@ drag(sv,(x,y)=>{sa=x;v=1-y});drag(hu,x=>{h=x*359.9});paint()}}
 
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(quiz&&quiz.queue.length&&tab==="test")modal(t("leave_t"),`<p>${t("leave_q")}</p>`,t("end_test"),()=>go(b.dataset.t),1,t("keep_going"));else go(b.dataset.t)});
 theme();applyLang();render();
+if(D.live){const p=Object.assign({id:uid()},D.live);D.live=null;D.paused.push(p);save();tab="test";openF=null;poolV=false;statV=false;render();history.replaceState(base(),"");resume(p.id)}
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script>
