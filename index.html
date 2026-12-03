@@ -52,7 +52,7 @@ textarea{min-height:70px;resize:vertical}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .stb{flex:none;padding:8px 12px}
 .cnt{flex:none;font-weight:700;color:var(--bad)}
-.qback{background:none;border:0;color:var(--muted);cursor:pointer;padding:6px 0 12px;font-size:15px}
+.arrow{display:flex;align-items:center;justify-content:center;width:52px;height:52px;padding:0;margin-bottom:12px;font-size:32px;line-height:1;background:none;color:var(--ink);border:1px solid var(--line);border-radius:14px;cursor:pointer}
 .btn.danger{background:var(--bad);color:#fff}
 .btn.fixed{background:#222;color:#fff;border:0;margin:4px;box-shadow:0 0 0 2px #fff,0 0 0 4px #222}
 .btn.fixed:focus-visible{outline:3px solid #ffd54f}
@@ -107,7 +107,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <main><div id="view"></div></main>
 <nav><i id="ind"></i><button data-t="home">Главная</button><button data-t="cards">Карточки</button><button data-t="test">Тест</button><button data-t="set">Настройки</button></nav>
 <script>
-const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=11;
+const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=12;
 const uid=()=>Math.random().toString(36).slice(2,9);
 let D={folders:[],cards:[],groups:[],s:null,mode:"choice",theme:null,lang:"en",scope:"all",sort:"date_asc",ssort:"most",paused:[]};
 try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(D,JSON.parse(r));else{const o=JSON.parse(localStorage.getItem(OLD)||"[]");if(o.length){const f={id:uid(),name:"Мои карточки"};D.folders=[f];D.cards=o.map(c=>({id:uid(),f:f.id,q:c.q,a:c.a}))}}}catch(e){}
@@ -205,7 +205,7 @@ function rStats(){
 const l0=D.cards.filter(c=>c.w>0),tot=l0.reduce((a,c)=>a+c.w,0),m=D.ssort||"most";
 const l=l0.slice().sort((a,b)=>m==="az"?cmp(a.q,b.q):m==="za"?cmp(b.q,a.q):((m==="most"?b.w-a.w:a.w-b.w)||cmp(a.q,b.q)));
 const fn=id=>(D.folders.find(f=>f.id===id)||{}).name||"";
-V().innerHTML=`<button class="btn alt back" id="sback">${t("back_home")}</button><h2>${t("stats")}</h2><div class="box stats"><div><b>${l0.length}</b>${t("st_q")}</div><div><b>${tot}</b>${t("st_total")}</div></div>${sortDD("ss",m,["most","least","az","za"])}<div class="box">${l.length?l.map(c=>`<div class="card"><div class="t">${esc(c.q)}<small>${esc(fn(c.f))}</small></div><b class="cnt">×${c.w}</b></div>`).join(""):`<div class="empty">${t("no_mistakes")}</div>`}</div>${l0.length?`<button class="btn alt" id="sreset">${t("reset_stats")}</button>`:""}`;
+V().innerHTML=`<button class="arrow back" id="sback" aria-label="${t("back_home").replace("← ","")}">←</button><h2>${t("stats")}</h2><div class="box stats"><div><b>${l0.length}</b>${t("st_q")}</div><div><b>${tot}</b>${t("st_total")}</div></div>${sortDD("ss",m,["most","least","az","za"])}<div class="box">${l.length?l.map(c=>`<div class="card"><div class="t">${esc(c.q)}<small>${esc(fn(c.f))}</small></div><b class="cnt">×${c.w}</b></div>`).join(""):`<div class="empty">${t("no_mistakes")}</div>`}</div>${l0.length?`<button class="btn alt" id="sreset">${t("reset_stats")}</button>`:""}`;
 $("#sback").onclick=()=>history.back();
 bindSort("ss",v=>{D.ssort=v;save();rStats()});
 if(l0.length)$("#sreset").onclick=()=>modal(t("reset_stats"),`<p>${t("reset_q")}</p>`,t("reset_stats"),()=>{D.cards.forEach(c=>{delete c.w});save();rStats()},1)}
@@ -223,7 +223,7 @@ gs.forEach(g=>{const n={id:gm[g.id],f:f.id,name:String(g.name||"").slice(0,200),
 ng.forEach(g=>{let x=gOf(g.p),n=0;while(x&&x.id!==g.id&&n++<200)x=gOf(x.p);if(x)g.p=null});
 save();cb(nf,nc)}).catch(()=>cb(-1,0))}
 function rPool(){
-V().innerHTML=`<button class="btn alt back" id="pback">${t("back_home")}</button><h2>${t("all_cards")}</h2><label for="srch">${t("search")}</label><input id="srch" type="search" placeholder="${t("search_ph")}" value="${esc(poolQ)}" autocomplete="off">${sortDD("ps",D.sort,SORTS)}<div class="box" id="plist"></div>`;
+V().innerHTML=`<button class="arrow back" id="pback" aria-label="${t("back_home").replace("← ","")}">←</button><h2>${t("all_cards")}</h2><label for="srch">${t("search")}</label><input id="srch" type="search" placeholder="${t("search_ph")}" value="${esc(poolQ)}" autocomplete="off">${sortDD("ps",D.sort,SORTS)}<div class="box" id="plist"></div>`;
 const draw=()=>{const q=norm(poolQ),fn=id=>(D.folders.find(f=>f.id===id)||{}).name||"";
 const l=srt(D.cards.filter(c=>!q||norm(c.q).includes(q)||norm(c.a).includes(q)||norm(fn(c.f)).includes(q)),c=>c.q);
 $("#plist").innerHTML=l.length?l.map(c=>`<button class="prow" data-f="${c.f}">${esc(c.q)}<small>${esc(c.a)}</small><small>${esc(fn(c.f))}</small></button>`).join(""):`<div class="empty">${t("no_results")}</div>`;
@@ -265,7 +265,7 @@ return}
 const f=D.folders.find(x=>x.id===openF);if(!f){openF=null;return rCards()}
 const src=linkId&&D.cards.find(c=>c.id===linkId),tg=addG&&gOf(addG);LA=src?anc(src.g):tg?anc(addG):[];
 const SO=["date_asc","date_desc","az","za"],sortUI=`<label id="sol">${t("sort")}</label><div class="sel"><button class="selbtn" id="sortBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sol"><span>${t("s_"+D.sort)}</span><b>▾</b></button><div class="sellist" id="sortList" role="listbox" hidden>${SO.map(o=>`<button role="option" data-v="${o}" aria-selected="${o===D.sort}">${t("s_"+o)}</button>`).join("")}</div></div>`,body=tree(f.id,null,0),note=src||tg?`<div class="box"><p style="color:var(--ink)">${src?t("link_note",esc(src.q)):t("add_note",esc(tg.name))}</p><div class="row"><button class="btn" id="ldone">${t(src?"link_done":"add_done")}</button><button class="btn alt" id="lcancel">${t("cancel")}</button></div><div class="err" id="lerr"></div></div>`:"";
-V().innerHTML=`<button class="btn alt back" id="back">${t("back")}</button><h2>${esc(f.name)}</h2>${note}<div class="box"${linkId||addG?" hidden":""}><label for="q">${t("question")}</label><textarea id="q"></textarea><label for="a">${t("answer")}</label><textarea id="a"></textarea><button class="btn" id="add">${t("add_card")}</button></div>${sortUI}<div class="box">${body||`<div class="empty">${t("folder_empty")}</div>`}</div>`;
+V().innerHTML=`<button class="arrow back" id="back" aria-label="${t("back").replace("← ","")}">←</button><h2>${esc(f.name)}</h2>${note}<div class="box"${linkId||addG?" hidden":""}><label for="q">${t("question")}</label><textarea id="q"></textarea><label for="a">${t("answer")}</label><textarea id="a"></textarea><button class="btn" id="add">${t("add_card")}</button></div>${sortUI}<div class="box">${body||`<div class="empty">${t("folder_empty")}</div>`}</div>`;
 $("#back").onclick=()=>history.back();
 $("#sortBtn").onclick=e=>{e.stopPropagation();const l=$("#sortList"),was=l.hidden;closeMenus();l.hidden=!was};
 document.querySelectorAll("#sortList button").forEach(b=>b.onclick=()=>{D.sort=b.dataset.v;save();rCards()});
@@ -309,7 +309,7 @@ quiz={pool:get(p.pool),queue,total:p.done+queue.length,done:p.done,wrong:get(p.w
 function rQ(){
 if(!quiz.queue.length)return rEnd();
 const c=quiz.queue[0];
-const head=`<button class="qback" id="qback">← ${t("pause")}</button><div class="meta">${t("q_of",quiz.done+1,quiz.total)}</div><div class="bar"><i style="width:${quiz.done/quiz.total*100}%"></i></div><div class="q">${esc(c.q)}</div>`;
+const head=`<button class="arrow" id="qback" aria-label="${t("pause")}" title="${t("pause")}">←</button><div class="meta">${t("q_of",quiz.done+1,quiz.total)}</div><div class="bar"><i style="width:${quiz.done/quiz.total*100}%"></i></div><div class="q">${esc(c.q)}</div>`;
 const fin=(r,msg)=>{if(!r){quiz.wrong.push(c);c.w=(c.w||0)+1;save()}quiz.queue.shift();quiz.done++;$(".bar i").style.width=quiz.done/quiz.total*100+"%";$("#next").innerHTML=(msg?`<div class="res ${r?"ok":"bad"}">${msg}</div>`:"")+`<button class="btn" id="go">${t("next")}</button>`;$("#go").focus();$("#go").onclick=rQ};
 if(quiz.mode==="choice"){
 const ans=shuffle([c.a,...distract(c)]);
