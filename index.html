@@ -84,7 +84,7 @@ nav.noclick button{pointer-events:none}
 .gt[aria-expanded="false"] .chv,.chead[aria-expanded="false"] .chv{transform:rotate(-90deg)}
 html,body{touch-action:pan-y}
 .dragging,.dragging *{user-select:none;-webkit-user-select:none}
-.ghost{position:fixed;top:calc(20px + env(safe-area-inset-top,0px));bottom:0;overflow:hidden;z-index:1;pointer-events:none;will-change:transform}
+.ghost{position:fixed;top:calc(20px + env(safe-area-inset-top,0px));bottom:0;overflow:hidden;z-index:1;pointer-events:none}
 .collapse.done>div{overflow:visible}
 .sel:has(.sellist:not([hidden])) .selbtn .chv{transform:rotate(180deg)}
 .btn.danger{background:var(--bad);color:#fff}
@@ -138,7 +138,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <nav><i id="ind"></i><button data-t="home">Главная</button><button data-t="cards">Карточки</button><button data-t="test">Тест</button><button data-t="set">Настройки</button></nav>
 <div class="ver" id="ver" hidden></div>
 <script>
-const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=21;
+const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=22;
 const uid=()=>Math.random().toString(36).slice(2,9);
 let D={folders:[],cards:[],groups:[],s:null,mode:"choice",theme:null,lang:"en",scope:"all",sort:"date_asc",ssort:"most",paused:[],nav:"both"};
 try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(D,JSON.parse(r));else{const o=JSON.parse(localStorage.getItem(OLD)||"[]");if(o.length){const f={id:uid(),name:"Мои карточки"};D.folders=[f];D.cards=o.map(c=>({id:uid(),f:f.id,q:c.q,a:c.a}))}}}catch(e){}
@@ -211,8 +211,8 @@ const TABS=["home","cards","test","set"];
 function applyNav(){document.querySelector("nav").classList.toggle("noclick",D.nav==="swipe")}
 let dr=null,busy=false,anim=null,GH={};
 const park=g=>{g.style.transition="";g.style.visibility="hidden";g.style.transform=`translateX(${innerWidth*2}px)`};
-function ghostFor(name){
-const c=GH[name];if(c&&c.v===dv)return c.g;if(c)c.g.remove();
+function ghostFor(name,soft){
+const c=GH[name];if(c&&(c.v===dv||soft))return c.g;if(c)c.g.remove();
 const keep={tab,openF,poolV,statV,editId,linkId,addG,quiz,openC};
 tab=name;openF=null;poolV=false;statV=false;editId=null;linkId=null;addG=null;quiz=null;
 const m=document.querySelector("main").getBoundingClientRect(),g=document.createElement("div");
@@ -221,9 +221,11 @@ document.body.appendChild(g);ROOT=g;
 try{({home:rHome,cards:rCards,test:rTest,set:rSet})[name]()}catch(e){}
 ROOT=null;({tab,openF,poolV,statV,editId,linkId,addG,quiz,openC}=keep);
 GH[name]={g,v:dv};return g}
-function pre(){clearTimeout(preT);preT=setTimeout(prebuild,300)}
-function prebuild(){if(live())return;if((dr&&dr.on)||busy||anim||document.querySelector(".overlay")){pre();return}
-const n=TABS.find(x=>x!==tab&&(!GH[x]||GH[x].v!==dv));if(n){ghostFor(n);preT=setTimeout(prebuild,80)}}
+let lastT=0;
+["touchstart","pointerdown","keydown"].forEach(ev=>addEventListener(ev,()=>{lastT=performance.now()},{passive:true,capture:true}));
+function pre(ms){clearTimeout(preT);preT=setTimeout(()=>{const f=()=>prebuild();window.requestIdleCallback?requestIdleCallback(f,{timeout:3000}):setTimeout(f,50)},ms||1500)}
+function prebuild(){if(live())return;if((dr&&dr.on)||busy||anim||document.querySelector(".overlay")||performance.now()-lastT<1200){pre();return}
+const n=TABS.find(x=>x!==tab&&(!GH[x]||GH[x].v!==dv));if(n){ghostFor(n);pre(500)}}
 function swapView(prev,next,fn,d0){
 if(anim)anim.end();
 const a=TABS.indexOf(prev),b=TABS.indexOf(next),d=b-a;
@@ -233,7 +235,7 @@ v.style.transition="none";v.style.transform="none";
 const r=v.getBoundingClientRect(),old=v.cloneNode(true);
 old.removeAttribute("id");old.removeAttribute("style");old.className="pgc";old.setAttribute("aria-hidden","true");old.inert=true;
 old.style.top=r.top+"px";old.style.left=r.left+"px";old.style.width=r.width+"px";document.body.appendChild(old);
-const mid=[];for(let j=a+sg;j!==b;j+=sg)mid.push([j,ghostFor(TABS[j])]);
+const mid=[];for(let j=a+sg;j!==b;j+=sg)mid.push([j,ghostFor(TABS[j],true)]);
 $("#ind").style.transition="";
 fn();
 v.style.transform=`translateX(${d*W+o}px)`;old.style.transition="none";old.style.transform=`translateX(${o}px)`;
@@ -255,7 +257,7 @@ document.addEventListener("touchmove",e=>{
 if(!dr||dr.v)return;const p=e.touches[0],dx=p.clientX-dr.x,dy=p.clientY-dr.y;
 if(!dr.on){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(Math.abs(dy)>=Math.abs(dx)*.8){dr.v=true;return}
 if(anim)anim.end();dr.on=true;dr.dir=dx<0?1:-1;const i=TABS.indexOf(tab)+dr.dir;dr.nb=i>=0&&i<TABS.length?TABS[i]:null;
-if(dr.nb){dr.g=ghostFor(dr.nb);dr.g.style.transition="none";dr.g.style.visibility="visible"}
+if(dr.nb){dr.g=ghostFor(dr.nb,true);dr.g.style.transition="none";dr.g.style.visibility="visible"}
 $("#view").style.transition="none";$("#ind").style.transition="none";document.body.classList.add("dragging")}
 const W=innerWidth;let d=dr.dir>0?Math.min(0,dx):Math.max(0,dx);d=Math.max(-W,Math.min(W,d));if(!dr.nb)d*=.25;
 dr.d=d;dr.px=dr.lx;dr.pt=dr.lt;dr.lx=p.clientX;dr.lt=performance.now();
