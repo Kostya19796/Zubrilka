@@ -98,6 +98,11 @@ html,body{touch-action:pan-y}
 .chk{display:flex;align-items:center;gap:10px;font-weight:400;margin:0 0 12px;cursor:pointer}
 .chk input{width:22px;height:22px;margin:0;padding:0;flex:none;accent-color:var(--accent)}
 .card small.swm{color:var(--accent)}
+.fab{position:fixed;right:16px;bottom:calc(66px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;padding:0;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;z-index:9;transition:transform .15s ease}
+.fab[hidden]{display:none}
+.fab:active{transform:scale(.92)}
+.fab svg{width:28px;height:28px}
+body.hasfab main{padding-bottom:180px}
 .btn.danger{background:var(--bad);color:#fff}
 .btn.fixed{background:#222;color:#fff;border:0;margin:4px;box-shadow:0 0 0 2px #fff,0 0 0 4px #222}
 .btn.fixed:focus-visible{outline:3px solid #ffd54f}
@@ -140,7 +145,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .sellist button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:none;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
 .sellist button[aria-selected="true"]{background:var(--surface);font-weight:600}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
-.dialog{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:380px;width:100%}
+.dialog{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:380px;width:100%;max-height:100%;overflow:auto}
 .dialog p{overflow-wrap:anywhere}.dialog .row{justify-content:flex-end}
 </style>
 </head>
@@ -148,8 +153,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 <main><div id="view"></div></main>
 <nav><i id="ind"></i><button data-t="home">Главная</button><button data-t="cards">Карточки</button><button data-t="test">Тест</button><button data-t="set">Настройки</button></nav>
 <div class="ver" id="ver" hidden></div>
+<button class="fab" id="fab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 <script>
-const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=25;
+const KEY="zubrilka-v2",OLD="zubrilka-cards",VER=26;
 const uid=()=>Math.random().toString(36).slice(2,9);
 let D={folders:[],cards:[],groups:[],s:null,mode:"choice",theme:null,lang:"en",scope:"all",sort:"date_asc",ssort:"most",paused:[],nav:"both",selMode:"reg",rounds:0,ex:[],swNew:false};
 try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(D,JSON.parse(r));else{const o=JSON.parse(localStorage.getItem(OLD)||"[]");if(o.length){const f={id:uid(),name:"Мои карточки"};D.folders=[f];D.cards=o.map(c=>({id:uid(),f:f.id,q:c.q,a:c.a}))}}}catch(e){}
@@ -167,7 +173,7 @@ back:"← Folders",question:"Question",answer:"Correct answer",add_card:"Add car
 link_note:q=>`Select what to link with: <b>${q}</b>`,link_done:"Link selected",all_cards:"All cards",pause:"Save and exit",leave_t:"End the test?",leave_q:"Your progress in this test will be lost. To come back to it later, use the arrow at the top instead.",end_test:"End test",keep_going:"Keep going",paused_h:"Paused tests",all_f:"All folders",del_paused:"Delete the paused test?",stats:"Mistakes",st_q:"questions",st_total:"mistakes in total",no_mistakes:"No mistakes yet. Take a test!",reset_stats:"Reset statistics",reset_q:"Clear all mistake counts? This cannot be undone.",s_most:"Most mistakes first",s_least:"Fewest mistakes first",back_home:"← Home",search:"Search",search_ph:"Question, answer or folder",no_results:"Nothing found.",export_all:"Export all",import:"Import",export:"Export",imp_err:"Could not read this file.",imp_ok:(f,c)=>`Imported ${f} ${W(f,"folder")} and ${c} ${W(c,"card")}`,add_cards:"Add cards",add_note:g=>`Select what to add to: <b>${g}</b>`,add_done:"Add selected",link_none:"Select at least one item.",group_name:"Name this link group",group_ph:"Group name",
 test_h:"Test",what:"What to test",all_opt:n=>`All folders (${n})`,how:"How to answer",m_choice:"Choice",m_type:"Writing",m_mixed:"Mixed",sw_card:"Self-written answer",start:"Start",need_card:"Add at least one card first.",
 q_of:(a,b)=>`Question ${a} of ${b}`,your_answer:"Your answer",check:"Check",wrong:a=>`Wrong. Correct answer: ${a}`,right:"Correct",next:"Next",score:(a,b)=>`${a} of ${b}`,first_try:"on the first try",retry:n=>`Retry mistakes (${n})`,to_setup:"Back to test setup",
-language:"Language",tset:"Test settings",selmode:"Card selection",sm_reg:"Regular",sm_cus:"Custom",rounds:"Number of rounds",rounds_ph:"All selected cards",rounds_hint:n=>`Empty: each selected card once. Maximum: ${n}.`,custom_sel:"Custom selection",none_sel:"Select at least one card in the settings.",navmode:"Page navigation",nv_swipe:"Swipe",nv_btn:"Buttons",nv_both:"Both",cust:"Custom colors",sort:"Sort",s_date_asc:"Date added: oldest first",s_date_desc:"Date added: newest first",s_az:"Alphabetical: A–Z",s_za:"Alphabetical: Z–A",theme:"Theme",th_light:"Light",th_dark:"Dark",th_black:"Black",th_phone:"System",th_custom:"Custom",c_bg:"Background",c_acc:"Accent",c_ink:"Text",c_field:"Fields",hex:"HEX code",reset:"Reset colors"},
+language:"Language",new_card:"New card",edit_card:"Edit card",tset:"Test settings",selmode:"Card selection",sm_reg:"Regular",sm_cus:"Custom",rounds:"Number of rounds",rounds_ph:"All selected cards",rounds_hint:n=>`Empty: each selected card once. Maximum: ${n}.`,custom_sel:"Custom selection",none_sel:"Select at least one card in the settings.",navmode:"Page navigation",nv_swipe:"Swipe",nv_btn:"Buttons",nv_both:"Both",cust:"Custom colors",sort:"Sort",s_date_asc:"Date added: oldest first",s_date_desc:"Date added: newest first",s_az:"Alphabetical: A–Z",s_za:"Alphabetical: Z–A",theme:"Theme",th_light:"Light",th_dark:"Dark",th_black:"Black",th_phone:"System",th_custom:"Custom",c_bg:"Background",c_acc:"Accent",c_ink:"Text",c_field:"Fields",hex:"HEX code",reset:"Reset colors"},
 ru:{pl:{folder:["папка","папки","папок"],card:["карточка","карточки","карточек"],round:["раунд","раунда","раундов"]},app:"Зубрилка",nav_home:"Главная",nav_cards:"Карточки",nav_test:"Тест",nav_set:"Настройки",
 hero:"Пишите вопросы и ответы, раскладывайте их по папкам и проверяйте себя.",to_cards:"К карточкам",start_test:"Начать тест",
 folders_h:"Папки",new_folder:"Новая папка",folder_ph:"Например, История",create_folder:"Создать папку",folders_empty:"Создайте первую папку, а затем добавляйте в неё карточки.",
@@ -178,7 +184,7 @@ back:"← Папки",question:"Вопрос",answer:"Правильный от�
 link_note:q=>`Отметьте, что связать с вопросом: <b>${q}</b>`,link_done:"Связать отмеченное",all_cards:"Все карточки",pause:"Сохранить и выйти",leave_t:"Закончить тест?",leave_q:"Прогресс этого теста пропадёт. Чтобы вернуться к нему позже, нажмите стрелку сверху.",end_test:"Закончить тест",keep_going:"Продолжить",paused_h:"Сохранённые тесты",all_f:"Все папки",del_paused:"Удалить сохранённый тест?",stats:"Ошибки",st_q:"вопросов",st_total:"ошибок всего",no_mistakes:"Ошибок пока нет. Пройдите тест!",reset_stats:"Сбросить статистику",reset_q:"Обнулить счётчики ошибок? Это нельзя отменить.",s_most:"Сначала с наибольшим числом ошибок",s_least:"Сначала с наименьшим числом ошибок",back_home:"← Главная",search:"Поиск",search_ph:"Вопрос, ответ или папка",no_results:"Ничего не найдено.",export_all:"Экспорт всех",import:"Импорт",export:"Экспорт",imp_err:"Не удалось прочитать файл.",imp_ok:(f,c)=>`Импортировано: ${f} ${W(f,"folder")}, ${c} ${W(c,"card")}`,add_cards:"Добавить карточки",add_note:g=>`Отметьте, что добавить в связку: <b>${g}</b>`,add_done:"Добавить отмеченное",link_none:"Отметьте хотя бы один элемент.",group_name:"Как назвать связку?",group_ph:"Название связки",
 test_h:"Тест",what:"Что проверяем",all_opt:n=>`Общий: все папки (${n})`,how:"Как отвечать",m_choice:"Выбор",m_type:"Написание",m_mixed:"Смешанный",sw_card:"Самостоятельный ответ",start:"Начать",need_card:"Сначала добавьте хотя бы одну карточку.",
 q_of:(a,b)=>`Вопрос ${a} из ${b}`,your_answer:"Ваш ответ",check:"Проверить",wrong:a=>`Неверно. Правильный ответ: ${a}`,right:"Верно",next:"Дальше",score:(a,b)=>`${a} из ${b}`,first_try:"с первой попытки",retry:n=>`Повторить ошибки (${n})`,to_setup:"К выбору теста",
-language:"Язык",tset:"Настройки теста",selmode:"Выбор карточек",sm_reg:"Обычный",sm_cus:"Кастомный",rounds:"Количество раундов",rounds_ph:"Все выбранные карточки",rounds_hint:n=>`Пусто: каждая выбранная карточка по одному разу. Максимум: ${n}.`,custom_sel:"Выборочно",none_sel:"Отметьте хотя бы одну карточку в настройках.",navmode:"Переключение страниц",nv_swipe:"Свайп",nv_btn:"Кнопки",nv_both:"Кнопки и свайп",cust:"Цвета кастомной темы",sort:"Сортировка",s_date_asc:"Дата добавления: сначала старые",s_date_desc:"Дата добавления: сначала новые",s_az:"По алфавиту: А–Я",s_za:"По алфавиту: Я–А",theme:"Тема",th_light:"Светлая",th_dark:"Тёмная",th_black:"Чёрная",th_phone:"Системная",th_custom:"Кастомная",c_bg:"Цвет фона",c_acc:"Цвет акцента",c_ink:"Цвет текста",c_field:"Фон полей",hex:"HEX-код",reset:"Сбросить цвета"}};
+language:"Язык",new_card:"Новая карточка",edit_card:"Редактировать карточку",tset:"Настройки теста",selmode:"Выбор карточек",sm_reg:"Обычный",sm_cus:"Кастомный",rounds:"Количество раундов",rounds_ph:"Все выбранные карточки",rounds_hint:n=>`Пусто: каждая выбранная карточка по одному разу. Максимум: ${n}.`,custom_sel:"Выборочно",none_sel:"Отметьте хотя бы одну карточку в настройках.",navmode:"Переключение страниц",nv_swipe:"Свайп",nv_btn:"Кнопки",nv_both:"Кнопки и свайп",cust:"Цвета кастомной темы",sort:"Сортировка",s_date_asc:"Дата добавления: сначала старые",s_date_desc:"Дата добавления: сначала новые",s_az:"По алфавиту: А–Я",s_za:"По алфавиту: Я–А",theme:"Тема",th_light:"Светлая",th_dark:"Тёмная",th_black:"Чёрная",th_phone:"Системная",th_custom:"Кастомная",c_bg:"Цвет фона",c_acc:"Цвет акцента",c_ink:"Цвет текста",c_field:"Фон полей",hex:"HEX-код",reset:"Сбросить цвета"}};
 const t=(k,...a)=>{const v=TX[D.lang][k]??TX.en[k]??k;return typeof v==="function"?v(...a):v};
 const W=(n,k)=>{const w=TX[D.lang].pl[k];if(D.lang==="ru"){const a=n%10,b=n%100;return a==1&&b!=11?w[0]:a>=2&&a<=4&&(b<10||b>=20)?w[1]:w[2]}return n==1?w[0]:w[1]};
 function seg(root){let p=root.querySelector(".pill");const fresh=!p;if(fresh){p=document.createElement("i");p.className="pill";p.style.transition="none";root.prepend(p)}
@@ -278,12 +284,23 @@ const commit=!!s.nb&&(Math.abs(s.d)>W*.3||(Math.abs(v)>.5&&Math.sign(v)===-s.dir
 if(commit){if(s.g)park(s.g);go(s.nb,s.d)}else settle(s)},{passive:true});
 document.addEventListener("touchcancel",()=>{if(dr&&dr.on){const s=dr;dr=null;document.body.classList.remove("dragging");settle(s)}else dr=null});
 const go=(x,d0)=>{const prev=tab;tab=x;openF=null;editId=null;quiz=null;linkId=null;addG=null;poolV=false;statV=false;sel.clear();pushPage();swapView(prev,x,()=>{render();scrollTo(0,0)},d0)};
-function ver(on){const v=$("#ver");if(v&&!ROOT){v.textContent="v"+VER;v.hidden=!on}}
+function fab(on){const f=$("#fab");if(!f||ROOT)return;f.hidden=!on;if(on)f.setAttribute("aria-label",t("new_card"));document.body.classList.toggle("hasfab",!!on)}
+function ver(on){const v=$("#ver");if(v&&!ROOT){v.textContent="v"+VER;v.hidden=!on;fab(false)}}
+function cardDialog(card){
+const edit=!!card,fid=openF;
+const body=`<label for="dq">${t("question")}</label><textarea id="dq">${edit?esc(card.q):""}</textarea><label for="da">${t("answer")}</label><textarea id="da">${edit?esc(card.a):""}</textarea><label class="chk"><input type="checkbox" id="dsw"${(edit?card.sw:D.swNew)?" checked":""}>${t("sw_card")}</label>`;
+modal(t(edit?"edit_card":"new_card"),body,t(edit?"save":"add_card"),d=>{
+if(edit){card.q=d.q;card.a=d.a;card.sw=d.sw}else{D.cards.push({id:uid(),f:fid,q:d.q,a:d.a,sw:d.sw});D.swNew=d.sw}
+save();if(tab==="cards"&&openF===fid)rCards()},0,0,o=>{
+const q=o.querySelector("#dq"),a=o.querySelector("#da"),qv=q.value.trim(),av=a.value.trim();
+if(!qv){q.focus();return null}if(!av){a.focus();return null}
+return{q:qv,a:av,sw:o.querySelector("#dsw").checked}});
+const q=$("#dq");if(q)q.focus()}
 function render(){ver(false);pre();$("#ind").style.transform=`translateX(${["home","cards","test","set"].indexOf(tab)*100}%)`;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));({home:rHome,cards:rCards,test:rTest,set:rSet})[tab]()}
 function closeMenus(){document.querySelectorAll(".menu:not(.out)").forEach(m=>{m.classList.add("out");setTimeout(()=>m.remove(),160)});document.querySelectorAll(".sellist").forEach(l=>l.hidden=true)}
 document.addEventListener("click",closeMenus);
 function menu(btn,items){const had=btn.parentNode.querySelector(".menu:not(.out)");closeMenus();if(had)return;const m=document.createElement("div");m.className="menu";items.forEach(([l,fn,d])=>{const b=document.createElement("button");b.textContent=l;if(d)b.className="dd";b.onclick=fn;m.appendChild(b)});btn.parentNode.appendChild(m)}
-function modal(title,body,ok,fn,danger,cl){
+function modal(title,body,ok,fn,danger,cl,pre){
 const o=document.createElement("div");o.className="overlay";
 o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">${esc(title)}</h2>${body}<div class="row"><button class="btn alt" id="dno">${esc(cl||t("cancel"))}</button><button class="btn${danger?" danger":""}" id="dyes">${esc(ok)}</button></div></div>`;
 document.body.appendChild(o);
@@ -291,7 +308,7 @@ const close=()=>{o.remove();document.removeEventListener("keydown",k)};
 const k=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",k);
 o.onclick=e=>{if(e.target===o)close()};
 $("#dno").onclick=close;const inp=$("#dinp");(inp||$("#dno")).focus();
-const okf=()=>{const v=inp?inp.value.trim():"";if(inp&&!v)return;close();fn(v)};
+const okf=()=>{if(pre){const d=pre(o);if(!d)return;close();fn(d);return}const v=inp?inp.value.trim():"";if(inp&&!v)return;close();fn(v)};
 $("#dyes").onclick=okf;if(inp)inp.onkeydown=e=>{if(e.key==="Enter")okf()}}
 const confirmBox=(title,text,fn)=>modal(title,`<p>${esc(text)}</p>`,t("delete"),fn,1);
 const askName=(title,val,ok,fn)=>modal(title,`<input id="dinp" value="${esc(val)}" placeholder="${t("group_ph")}">`,ok,fn);
@@ -347,7 +364,6 @@ QA("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 $("#pool").onclick=()=>{poolV=true;pushPage();rHome()};
 $("#stats").onclick=()=>{statV=true;pushPage();rHome()}}
 
-function editRow(c,d){return `<div class="card ed" style="margin-left:${d*18}px"><label for="eq">${t("question")}</label><textarea id="eq">${esc(c.q)}</textarea><label for="ea">${t("answer")}</label><textarea id="ea">${esc(c.a)}</textarea><label class="chk"><input type="checkbox" id="esw"${c.sw?" checked":""}>${t("sw_card")}</label><button class="btn" id="esave">${t("save")}</button> <button class="btn alt" id="ecancel">${t("cancel")}</button></div>`}
 function cardRow(c,d){const st=`style="margin-left:${d*18}px"`,tx=`${esc(c.q)}<small>${esc(c.a)}</small>${c.sw?`<small class="swm">${t("sw_card")}</small>`:""}`;
 if(linkId||addG){const lk0=c.id===linkId,inn=addG&&anc(c.g).includes(addG);return `<label class="card lk" ${st}><input type="checkbox" data-s="${c.id}"${lk0||inn||sel.has(c.id)?" checked":""}${lk0||inn?" disabled":""}><span class="t">${tx}</span></label>`}
 return `<div class="card" ${st}><div class="t">${tx}</div><div class="menuwrap"><button class="dots" data-c="${c.id}" aria-label="${t("card_actions")}" aria-haspopup="true">⋮</button></div></div>`}
@@ -358,7 +374,7 @@ function srt(arr,key){const m=D.sort||"date_asc";arr=arr.slice();
 if(m==="date_desc")return arr.reverse();
 if(m==="az"||m==="za"){const k=m==="az"?1:-1;return arr.sort((a,b)=>k*cmp(key(a),key(b)))}
 return arr}
-const rowOf=c=>c.id===editId?editRow(c,0):cardRow(c,0);
+const rowOf=c=>cardRow(c,0);
 function gBox(g,d){const open=g.open!==false;let h="";
 h=srt(D.groups.filter(x=>x.p===g.id),x=>x.name).map(x=>gBox(x,d+1)).join("")+srt(D.cards.filter(c=>c.g===g.id),c=>c.q).map(rowOf).join("");
 return `<div class="${d?"gsub":"box"}">${groupRow(g,0)}<div class="collapse${open?" done":" shut"}"${open?"":" inert"}><div>${h}</div></div></div>`}
@@ -378,12 +394,11 @@ return}
 const f=D.folders.find(x=>x.id===openF);if(!f){openF=null;return rCards()}
 const src=linkId&&D.cards.find(c=>c.id===linkId),tg=addG&&gOf(addG);LA=src?anc(src.g):tg?anc(addG):[];
 const SO=["date_asc","date_desc","az","za"],sortUI=`<label id="sol">${t("sort")}</label><div class="sel"><button class="selbtn" id="sortBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="sol"><span>${t("s_"+D.sort)}</span>${CHV}</button><div class="sellist" id="sortList" role="listbox" hidden>${SO.map(o=>`<button role="option" data-v="${o}" aria-selected="${o===D.sort}">${t("s_"+o)}</button>`).join("")}</div></div>`,body=tree(f.id),note=src||tg?`<div class="box"><p style="color:var(--ink)">${src?t("link_note",esc(src.q)):t("add_note",esc(tg.name))}</p><div class="row"><button class="btn" id="ldone">${t(src?"link_done":"add_done")}</button><button class="btn alt" id="lcancel">${t("cancel")}</button></div><div class="err" id="lerr"></div></div>`:"";
-V().innerHTML=`<button class="arrow back" id="back" aria-label="${t("back").replace("← ","")}">${ARW}</button><h2>${esc(f.name)}</h2>${note}<div class="box"${linkId||addG?" hidden":""}><label for="q">${t("question")}</label><textarea id="q"></textarea><label for="a">${t("answer")}</label><textarea id="a"></textarea><label class="chk"><input type="checkbox" id="asw"${D.swNew?" checked":""}>${t("sw_card")}</label><button class="btn" id="add">${t("add_card")}</button></div>${sortUI}${body||`<div class="box"><div class="empty">${t("folder_empty")}</div></div>`}`;
+V().innerHTML=`<button class="arrow back" id="back" aria-label="${t("back").replace("← ","")}">${ARW}</button><h2>${esc(f.name)}</h2>${note}${sortUI}${body||`<div class="box"><div class="empty">${t("folder_empty")}</div></div>`}`;
 $("#back").onclick=()=>history.back();
+fab(!linkId&&!addG);
 $("#sortBtn").onclick=e=>{e.stopPropagation();const l=$("#sortList"),was=l.hidden;closeMenus();l.hidden=!was};
 QA("#sortList button").forEach(b=>b.onclick=()=>{$("#sortBtn span").textContent=b.textContent;D.sort=b.dataset.v;save();later(rCards)});
-$("#add").onclick=()=>{const q=$("#q").value.trim(),a=$("#a").value.trim();if(!q||!a)return;D.cards.push({id:uid(),f:f.id,q,a,sw:$("#asw").checked});save();rCards();$("#q").focus()};
-$("#asw").onchange=()=>{D.swNew=$("#asw").checked;save()};
 if(src||tg){
 QA("[data-s]").forEach(i=>i.onchange=()=>i.checked?sel.add(i.dataset.s):sel.delete(i.dataset.s));
 $("#lcancel").onclick=()=>{linkId=null;addG=null;sel.clear();rCards()};
@@ -394,9 +409,9 @@ sel.forEach(id=>{const c=D.cards.find(x=>x.id===id);if(c)c.g=g.id;else{const h=g
 save();linkId=null;sel.clear();rCards()})}}
 QA(".gt").forEach(b=>b.onclick=()=>{const g=gOf(b.dataset.tg);g.open=g.open===false;save();b.setAttribute("aria-expanded",g.open);const c=b.closest(".box,.gsub").querySelector(":scope>.collapse");clearTimeout(c._t);
 if(g.open){c.inert=false;c.classList.remove("shut");c._t=setTimeout(()=>c.classList.add("done"),320)}else{c.classList.remove("done");c.classList.add("shut");c.inert=true}});
-QA(".dots[data-c]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.c;menu(b,[[t("edit"),()=>{editId=id;rCards();const q=$("#eq");if(q)q.focus()}],[t("link"),()=>{closeMenus();linkId=id;sel.clear();rCards();scrollTo(0,0)}],[t("delete"),()=>{closeMenus();confirmBox(t("del_card"),D.cards.find(c=>c.id===id).q,()=>{D.cards=D.cards.filter(c=>c.id!==id);save();rCards()})},1]])});
+QA(".dots[data-c]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.c;menu(b,[[t("edit"),()=>{closeMenus();cardDialog(D.cards.find(c=>c.id===id))}],[t("link"),()=>{closeMenus();linkId=id;sel.clear();rCards();scrollTo(0,0)}],[t("delete"),()=>{closeMenus();confirmBox(t("del_card"),D.cards.find(c=>c.id===id).q,()=>{D.cards=D.cards.filter(c=>c.id!==id);save();rCards()})},1]])});
 QA(".dots[data-g]").forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.g,g=gOf(id);menu(b,[[t("add_cards"),()=>{closeMenus();addG=id;sel.clear();rCards();scrollTo(0,0)}],[t("rename"),()=>{closeMenus();askName(t("rename"),g.name,t("save"),v=>{g.name=v;save();rCards()})}],[t("ungroup"),()=>{closeMenus();D.cards.forEach(c=>{if(c.g===id)c.g=g.p||null});D.groups.forEach(h=>{if(h.p===id)h.p=g.p||null});D.groups=D.groups.filter(h=>h.id!==id);save();rCards()},1]])});
-if(editId){$("#esave").onclick=()=>{const q=$("#eq").value.trim(),a=$("#ea").value.trim();if(!q||!a)return;const c=D.cards.find(x=>x.id===editId);c.q=q;c.a=a;c.sw=$("#esw").checked;editId=null;save();rCards()};$("#ecancel").onclick=()=>{editId=null;rCards()}}}
+}
 
 let tOpen=false;const texp=new Set();
 const exSet=()=>new Set(D.ex||[]);
@@ -501,6 +516,7 @@ const drag=(el,fn)=>{const mv=e=>{const r=el.getBoundingClientRect();fn(Math.min
 drag(sv,(x,y)=>{sa=x;v=1-y});drag(hu,x=>{h=x*359.9});paint()}}
 
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(quiz&&quiz.queue.length&&tab==="test")modal(t("leave_t"),`<p>${t("leave_q")}</p>`,t("end_test"),()=>go(b.dataset.t),1,t("keep_going"));else go(b.dataset.t)});
+$("#fab").onclick=()=>{if(tab==="cards"&&openF)cardDialog()};
 theme();applyLang();applyNav();render();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
